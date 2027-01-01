@@ -147,17 +147,25 @@ jobs:
           ls -l "$BETTBOX_KEYSTORE_PATH"
           od -An -tx1 -N 8 "$BETTBOX_KEYSTORE_PATH"
           keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -storepass:env BETTBOX_STORE_PASSWORD
+          ALIAS="$BETTBOX_KEY_ALIAS"
+          if ! keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -alias "$ALIAS" -storepass:env BETTBOX_STORE_PASSWORD > /dev/null 2>&1; then
+            echo "Configured alias not found in keystore; falling back to first PrivateKeyEntry alias."
+            ALIAS=$(keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -storepass:env BETTBOX_STORE_PASSWORD | sed -n 's/^\([^,[:space:]]*\),.*PrivateKeyEntry.*/\1/p' | head -1)
+          fi
+          test -n "$ALIAS"
+          echo "Using keystore entry alias: $ALIAS"
           echo "BETTBOX_KEYSTORE_PATH=$BETTBOX_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "BETTBOX_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
       - name: Build and verify the signed custom APK
         env:
           BETTBOX_KEYSTORE_PATH: ${{ runner.temp }}/bettbox-release.p12
           BETTBOX_STORE_PASSWORD: ${{ secrets.CUSTOM_ANDROID_STORE_PASSWORD }}
           BETTBOX_KEY_PASSWORD: ${{ secrets.CUSTOM_ANDROID_KEY_PASSWORD }}
-          BETTBOX_KEY_ALIAS: ${{ secrets.CUSTOM_ANDROID_KEY_ALIAS }}
           EXPECTED_CERT_SHA256: ${{ vars.CUSTOM_ANDROID_CERT_SHA256 }}
           CUSTOM_ARCH: ${{ matrix.label }}
+        shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           trap 'rm -f "$BETTBOX_KEYSTORE_PATH"' EXIT
           keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -alias "$BETTBOX_KEY_ALIAS" -storepass:env BETTBOX_STORE_PASSWORD > /dev/null
           node customization/configure.cjs --check
