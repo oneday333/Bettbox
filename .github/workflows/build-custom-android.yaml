@@ -67,6 +67,8 @@ jobs:
           cache-dependency-path: core/go.sum
       - name: Verify download-only, full mode and native task isolation
         working-directory: core
+        env:
+          CGO_ENABLED: '1'
         run: |
           gofmt -w toolbox/speedtest.go toolbox/speedtest_tasks.go toolbox/speedtest_custom_test.go action.go
           go test -race ./toolbox -run 'TestCustomSpeed|TestSpeedTester|TestSpeedTestProbeSharesCancel' -count=1 -timeout 180s

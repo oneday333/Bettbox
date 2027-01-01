@@ -307,7 +307,7 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
   }
 
   String _requestProxy() {
-    if (!mounted || task.isCancelled) return;
+    if (!mounted) return '';
     final isStart = ref.read(runTimeProvider) != null;
     return isStart ? _effectiveProxy(_groups()) : '';
   }
@@ -407,12 +407,19 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       final result = await nativeSpeedTest.run(task, settings: _settings,
           proxy: _requestProxy(), probe: true);
       if (!mounted || task.isCancelled || serial != _probeSerial) return;
-      refined = await _refineAppleServer(result);
+      if (result?.error == 'busy') {
+        _probePending = true;
+      } else {
+        refined = await _refineAppleServer(result);
+      }
     } catch (_) {
       refined = SpeedTestState(provider: _settings.provider, error: 'unavailable');
     } finally {
       if (mounted && serial == _probeSerial) {
-        setState(() { _probing = false; _probe = refined; });
+        setState(() {
+          _probing = false;
+          if (refined != null) _probe = refined;
+        });
       }
       _speedTask = null;
       speedTestTasks.release(task);
@@ -492,12 +499,13 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
   }
 
   Future<void> _startOwned(SpeedTestTask task) async {
+    if (task.isCancelled || !mounted) return;
     if (await utils.isCellularNetwork()) {
       final res = await globalState.showMessage(
         message: TextSpan(text: appLocalizations.speedTestMobileDataTip),
         confirmText: appLocalizations.speedTestStart,
       );
-      if (res != true || !mounted) return;
+      if (res != true || task.isCancelled || !mounted) return;
     }
     final isStart = ref.read(runTimeProvider) != null;
     final proxy = _requestProxy();

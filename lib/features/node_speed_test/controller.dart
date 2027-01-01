@@ -59,6 +59,11 @@ class NodeSpeedTestController extends ChangeNotifier {
     notifyListeners();
     try {
       if (!await backend.confirmMobileData() || task.isCancelled) return;
+      if (beforeDownload != null && aliases.length == 1) {
+        final only = aliases.entries.first;
+        touched.addAll(only.value);
+        _set(only.value, const NodeSpeedTestValue(status: NodeSpeedTestStatus.testing));
+      }
       if (beforeDownload != null) await beforeDownload();
       if (task.isCancelled || !backend.isCoreRunning) return;
       final settings = (await backend.loadSettings()).normalized.copyWith(duration: 5);
