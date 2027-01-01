@@ -85,6 +85,8 @@ jobs:
     needs: [flutter-check, native-check]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -175,10 +177,21 @@ jobs:
           export BUILD_COMMIT=$(git rev-parse HEAD)
           node customization/package.cjs
           signer=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | sort -V | tail -1)
+          echo "Using apksigner: $signer"
           for apk in out-apk/*.apk; do
-            actual=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')
+            certs=$("$signer" verify --print-certs "$apk" 2>&1) || { echo "$certs"; exit 1; }
+            echo "apksigner output for $apk:"
+            echo "$certs"
+            actual=$(printf '%s\n' "$certs" | grep -i 'sha-256' | head -1 | sed 's/.*: *//' | tr -d ' \r' | tr '[:upper:]' '[:lower:]')
+            echo "Extracted SHA-256: $actual"
             test -n "$EXPECTED_CERT_SHA256" && test "$actual" = "$EXPECTED_CERT_SHA256"
           done
+      - name: Upload arm64 APK immediately to release
+        if: startsWith(github.ref, 'refs/tags/mod-v') && matrix.label == 'arm64-v8a'
+        uses: softprops/action-gh-release@v3.0.0
+        with:
+          prerelease: true
+          files: out-apk/*.apk
       - uses: actions/upload-artifact@v7
         with:
           name: Bettbox-custom-android-${{ matrix.label }}
