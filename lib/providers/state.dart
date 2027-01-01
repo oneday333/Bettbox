@@ -5,6 +5,8 @@ import 'package:bett_box/common/common.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/state.dart';
+import 'package:bett_box/views/proxies/group_speed_test.dart'
+    show groupSpeedTestCoordinator;
 import 'package:flutter/foundation.dart';
 import 'package:material_color_utilities/material_color_utilities.dart'
     show DynamicScheme, Variant;
@@ -408,6 +410,18 @@ List<int> sortOrderByDelay(List<int> values) {
   return _sortOrder(values.length, (a, b) => values[a].compareTo(values[b]));
 }
 
+/// 下载速度降序；未测 / 失败（值 <= 0）排在后面。
+List<int> sortOrderByDownloadSpeed(List<double> values) {
+  return _sortOrder(values.length, (a, b) {
+    final va = values[a];
+    final vb = values[b];
+    if (va <= 0 && vb <= 0) return 0;
+    if (va <= 0) return 1;
+    if (vb <= 0) return -1;
+    return vb.compareTo(va);
+  });
+}
+
 List<String> _nameSortKeys(List<Proxy> proxies) {
   return [for (final proxy in proxies) utils.getPinyin(proxy.name)];
 }
@@ -425,6 +439,7 @@ List<Proxy> sortProxies(
   List<Proxy> proxies,
   ProxiesSortType sortType, {
   int? Function(String proxyName)? delayOf,
+  double? Function(String proxyName)? downloadSpeedOf,
 }) {
   final order = switch (sortType) {
     ProxiesSortType.none || ProxiesSortType.stability => null,
@@ -432,6 +447,12 @@ List<Proxy> sortProxies(
     ProxiesSortType.delay => sortOrderByDelay(
       _delaySortValues(proxies, delayOf),
     ),
+    ProxiesSortType.downloadSpeed => sortOrderByDownloadSpeed([
+      for (final proxy in proxies)
+        downloadSpeedOf?.call(proxy.name) ??
+            groupSpeedTestCoordinator.resultOf(proxy.name) ??
+            0,
+    ]),
   };
   if (order == null) return proxies;
   return [for (final index in order) proxies[index]];
@@ -716,6 +737,10 @@ class SortedGroupProxies extends _$SortedGroupProxies {
       );
       delayOf = (proxyName) => lookup(proxyName, group.testUrl);
     }
+    if (sortType == ProxiesSortType.downloadSpeed) {
+      // 批量测速完成后通过 addSortNum 触发重排。
+      ref.watch(sortNumProvider);
+    }
     if (proxies.length < backgroundSortThreshold) {
       return _lastSorted = sortProxies(proxies, sortType, delayOf: delayOf);
     }
@@ -729,9 +754,14 @@ class SortedGroupProxies extends _$SortedGroupProxies {
 
     var active = true;
     ref.onDispose(() => active = false);
-    final order = sortType == ProxiesSortType.name
-        ? compute(sortOrderByName, _nameSortKeys(proxies))
-        : compute(sortOrderByDelay, _delaySortValues(proxies, delayOf));
+    final order = switch (sortType) {
+      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(proxies)),
+      ProxiesSortType.downloadSpeed => compute(sortOrderByDownloadSpeed, [
+        for (final proxy in proxies)
+          groupSpeedTestCoordinator.resultOf(proxy.name) ?? 0,
+      ]),
+      _ => compute(sortOrderByDelay, _delaySortValues(proxies, delayOf)),
+    };
     order.then(
       (order) {
         if (!active) return;

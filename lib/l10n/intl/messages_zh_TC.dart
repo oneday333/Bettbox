@@ -2179,6 +2179,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "specialProxy": MessageLookupByLibrary.simpleMessage("特殊代理"),
     "specialRules": MessageLookupByLibrary.simpleMessage("特殊規則"),
     "speedTest": MessageLookupByLibrary.simpleMessage("網速測試"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("下載速度"),
     "speedTestAgain": MessageLookupByLibrary.simpleMessage("重新測速"),
     "speedTestAverage": MessageLookupByLibrary.simpleMessage("均值"),
     "speedTestChangeOutbound": MessageLookupByLibrary.simpleMessage("更換出站"),

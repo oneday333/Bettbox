@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'group_speed_test.dart';
 
 class ProxiesListView extends StatefulWidget {
   const ProxiesListView({super.key});
@@ -616,6 +617,20 @@ class _GroupHeader extends ConsumerWidget {
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(width: 3),
+                  PressScale(
+                    child: GroupSpeedTestButton(
+                      groupName: group.name,
+                      proxiesOf: () {
+                        final currentGroups = globalState.appController
+                            .getCurrentGroups();
+                        return (currentGroups.getGroup(group.name) ?? group)
+                            .all;
+                      },
+                      onFinished: () =>
+                          globalState.appController.addSortNum(),
+                    ),
                   ),
                   const SizedBox(width: 3),
                 ],

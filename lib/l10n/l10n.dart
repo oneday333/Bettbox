@@ -7817,6 +7817,16 @@ class AppLocalizations {
     return Intl.message('Speed Test', name: 'speedTest', desc: '', args: []);
   }
 
+  /// `Download Speed`
+  String get downloadSpeed {
+    return Intl.message(
+      'Download Speed',
+      name: 'downloadSpeed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Start Test`
   String get speedTestStart {
     return Intl.message(

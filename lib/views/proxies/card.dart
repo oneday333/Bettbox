@@ -5,6 +5,7 @@ import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
 import 'package:bett_box/views/proxies/actions.dart';
 import 'package:bett_box/views/proxies/common.dart';
+import 'package:bett_box/views/proxies/group_speed_test.dart';
 import 'package:bett_box/views/proxies/list.dart';
 import 'package:bett_box/views/proxies/tab.dart';
 import 'package:bett_box/widgets/widgets.dart';
@@ -239,6 +240,7 @@ class ProxyCard extends StatelessWidget {
                     ),
                   ),
                   delayText,
+                  ProxyDownloadSpeedText(proxy: proxy),
                 ],
               ),
             ),
@@ -265,7 +267,13 @@ class ProxyCard extends StatelessWidget {
               ),
             ),
           ),
-          delayText,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              delayText,
+              ProxyDownloadSpeedText(proxy: proxy),
+            ],
+          ),
         ],
       ),
     );

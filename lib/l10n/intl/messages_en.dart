@@ -2839,6 +2839,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "specialProxy": MessageLookupByLibrary.simpleMessage("Special Proxy"),
     "specialRules": MessageLookupByLibrary.simpleMessage("Special Rules"),
     "speedTest": MessageLookupByLibrary.simpleMessage("Speed Test"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download Speed"),
     "speedTestAgain": MessageLookupByLibrary.simpleMessage("Test Again"),
     "speedTestAverage": MessageLookupByLibrary.simpleMessage("Avg"),
     "speedTestChangeOutbound": MessageLookupByLibrary.simpleMessage(
