@@ -117,9 +117,20 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
       - name: Prepare Android NDK
+        shell: bash
         run: |
-          sdkmanager --install 'ndk;28.2.13676358'
-          echo "ANDROID_NDK=${ANDROID_SDK_ROOT}/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMGR" ]; then
+            SDKMGR="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -1)"
+          fi
+          test -n "$SDKMGR" && test -x "$SDKMGR" || { echo "sdkmanager not found under $SDK_ROOT"; exit 1; }
+          yes | "$SDKMGR" --sdk_root="$SDK_ROOT" --install "ndk;28.2.13676358" >/dev/null || true
+          test -d "$SDK_ROOT/ndk/28.2.13676358"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
       - name: Build and verify the signed custom APK
         env:
           CUSTOM_KEYSTORE: ${{ secrets.CUSTOM_ANDROID_KEYSTORE }}
