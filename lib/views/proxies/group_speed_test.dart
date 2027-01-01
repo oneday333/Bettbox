@@ -26,12 +26,18 @@ class GroupSpeedTestCoordinator extends ChangeNotifier {
   final Map<String, double?> _results = {};
 
   String? _testingGroupName;
+  bool _isSingleTesting = false;
   String? _currentName;
   int _doneCount = 0;
   int _totalCount = 0;
   int _epoch = 0;
 
+  /// 是否正在批量测速（整组）。
   bool get isTesting => _testingGroupName != null;
+
+  /// 内核测速是单例：批量或单节点测速任一进行中都算忙，
+  /// 此时新的单节点测速请求直接忽略，不排队。
+  bool get isBusy => isTesting || _isSingleTesting;
 
   bool isTestingGroup(String groupName) => _testingGroupName == groupName;
 
@@ -66,7 +72,7 @@ class GroupSpeedTestCoordinator extends ChangeNotifier {
     List<Proxy> proxies, {
     VoidCallback? onFinished,
   }) async {
-    if (isTesting) return;
+    if (isBusy) return;
     final names = <String>[];
     final seen = <String>{};
     for (final proxy in proxies) {
@@ -100,6 +106,33 @@ class GroupSpeedTestCoordinator extends ChangeNotifier {
       // 正常跑完或被 cancel() 打断都走这里清理状态；
       // cancel 时已测出的结果保留在 _results 中。
       _testingGroupName = null;
+      _currentName = null;
+      notifyListeners();
+      onFinished?.call();
+    }
+  }
+
+  /// 单节点下载测速（点击卡片延迟数字时触发，与延迟重测串行执行，
+  /// 延迟在前，避免下载占满带宽把延迟测虚高）。
+  ///
+  /// 参数与批量一致：工具箱测速设置、duration=5、只测下载；
+  /// 结果写回同一内存 map，卡片经 [ProxyDownloadSpeedText] 自动刷新。
+  /// 批量测速或另一个单节点测速进行中时直接忽略（内核测速单例，
+  /// 不排队），返回 false；实际执行了返回 true。
+  Future<bool> runSingle(Proxy proxy, {VoidCallback? onFinished}) async {
+    if (isBusy || _isNonTestable(proxy)) return false;
+    _isSingleTesting = true;
+    _currentName = proxy.name;
+    notifyListeners();
+    try {
+      final data = await speedTestStore.load();
+      final settings = data.settings.normalized.copyWith(
+        duration: downloadDurationSeconds,
+      );
+      _results[proxy.name] = await _testOne(settings, proxy.name);
+      return true;
+    } finally {
+      _isSingleTesting = false;
       _currentName = null;
       notifyListeners();
       onFinished?.call();
@@ -189,7 +222,7 @@ class GroupSpeedTestButton extends StatelessWidget {
         final coordinator = groupSpeedTestCoordinator;
         final isTestingThisGroup = coordinator.isTestingGroup(groupName);
         final isTestingOtherGroup =
-            coordinator.isTesting && !isTestingThisGroup;
+            coordinator.isBusy && !isTestingThisGroup;
         return SizedBox(
           width: 52,
           height: 36,
@@ -245,7 +278,7 @@ class ProxyDownloadSpeedText extends StatelessWidget {
       builder: (_, _) {
         final coordinator = groupSpeedTestCoordinator;
         final labelSmallHeight = 14.0;
-        if (coordinator.isTesting && coordinator.currentName == proxy.name) {
+        if (coordinator.isBusy && coordinator.currentName == proxy.name) {
           return Padding(
             padding: const EdgeInsets.only(left: 6),
             child: RepaintBoundary(

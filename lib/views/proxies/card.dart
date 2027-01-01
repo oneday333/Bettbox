@@ -67,9 +67,19 @@ class ProxyDelayText extends StatelessWidget {
     };
   }
 
-  void _handleTestCurrentDelay() {
+  /// 点击延迟数字：重测延迟 + 下载速度（仅本节点）。
+  ///
+  /// 串行执行、延迟在前：延迟测试走 getDelay 接口、下载测速走
+  /// startSpeedTest，接口本身不冲突，但并行时下载会占满节点带宽、
+  /// 把延迟测虚高，所以等延迟测完再触发网速。批量测速进行中时
+  /// runSingle 直接忽略（内核测速单例），延迟重测照常。
+  Future<void> _handleTestCurrentDelay() async {
     if (_isNonTestableProxy) return;
-    proxyDelayTest(proxy, testUrl);
+    await proxyDelayTest(proxy, testUrl);
+    await groupSpeedTestCoordinator.runSingle(
+      proxy,
+      onFinished: () => globalState.appController.addSortNum(),
+    );
   }
 
   @override
