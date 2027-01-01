@@ -26,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.appshub.bettbox"
+        applicationId = "com.appshub.bettbox.custom"
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode
@@ -40,6 +40,7 @@ android {
                 storePassword = mStorePassword
                 keyAlias = mKeyAlias
                 keyPassword = mKeyPassword
+                storeType = "PKCS12"
             }
         }
     }

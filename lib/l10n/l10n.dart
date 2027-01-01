@@ -7812,6 +7812,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Download Speed`
+  String get downloadSpeed {
+    return Intl.message(
+      'Download Speed',
+      name: 'downloadSpeed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Speed Test`
   String get speedTest {
     return Intl.message('Speed Test', name: 'speedTest', desc: '', args: []);
@@ -7882,6 +7892,16 @@ class AppLocalizations {
     return Intl.message(
       'Follow Rules',
       name: 'speedTestFollowRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start the proxy before running speed tests`
+  String get speedTestNeedCore {
+    return Intl.message(
+      'Start the proxy before running speed tests',
+      name: 'speedTestNeedCore',
       desc: '',
       args: [],
     );

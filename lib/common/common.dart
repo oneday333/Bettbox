@@ -59,4 +59,5 @@ export 'wallpaper.dart';
 export 'window.dart';
 export 'media_unlock_checker.dart';
 export 'speed_test_store.dart';
+export 'node_speed_test.dart';
 export 'tool_history_store.dart';

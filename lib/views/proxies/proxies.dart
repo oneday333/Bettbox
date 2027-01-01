@@ -17,6 +17,7 @@ import '../profiles/script_options.dart'
 import 'advanced_settings.dart';
 import 'delay_stability.dart';
 import 'setting.dart';
+import 'speed_test_button.dart';
 import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
@@ -201,11 +202,23 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                 ? getFloatingBottomBarFABReserveHeight(context)
                 : 0,
           ),
-          child: DelayTestButton(
-            groupName: currentGroupName ?? '',
-            onClick: () async {
-              await _proxiesTabKey.currentState?.delayTestCurrentGroup();
-            },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              DelayTestButton(
+                groupName: currentGroupName ?? '',
+                onClick: () async {
+                  await _proxiesTabKey.currentState?.delayTestCurrentGroup();
+                },
+              ),
+              GroupSpeedTestButton.fab(
+                groupName: currentGroupName ?? '',
+                onPressed: () async {
+                  await _proxiesTabKey.currentState?.speedTestCurrentGroup();
+                },
+              ),
+            ],
           ),
         );
       },

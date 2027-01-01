@@ -14,6 +14,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../../models/common.dart';
 import 'card.dart';
 import 'common.dart';
+import 'speed_test_button.dart';
 
 typedef ProxyGroupViewKeyMap =
     Map<String, GlobalObjectKey<_ProxyGroupViewState>>;
@@ -105,6 +106,17 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     await delayTest(
       group?.all ?? currentState?.proxies ?? [],
       testUrl: group?.testUrl ?? currentState?.testUrl,
+      groupName: currentGroupName,
+    );
+  }
+
+  Future<void> speedTestCurrentGroup() async {
+    final currentGroupName = globalState.appController.getCurrentGroupName();
+    final currentState = _keyMap[currentGroupName]?.currentState;
+    final currentGroups = globalState.appController.getCurrentGroups();
+    final group = currentGroups.getGroup(currentGroupName ?? '');
+    await nodeSpeedTestCoordinator.testGroupSpeed(
+      group?.all ?? currentState?.proxies ?? [],
       groupName: currentGroupName,
     );
   }
@@ -204,6 +216,15 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     );
   }
 
+  Widget _buildSpeedTestButton() {
+    final currentGroupName =
+        globalState.appController.getCurrentGroupName() ?? '';
+    return GroupSpeedTestButton.icon(
+      groupName: currentGroupName,
+      onPressed: speedTestCurrentGroup,
+    );
+  }
+
   void _tabControllerListener([int? index]) {
     int? groupIndex = index;
     if (groupIndex == -1) {
@@ -292,7 +313,11 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                 right: 0,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [_buildDelayTestButton(), if (value) child!],
+                  children: [
+                    _buildDelayTestButton(),
+                    _buildSpeedTestButton(),
+                    if (value) child!,
+                  ],
                 ),
               ),
             ],

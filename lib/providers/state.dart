@@ -421,10 +421,22 @@ List<int> _delaySortValues(
   ];
 }
 
+List<int> sortOrderByDownloadSpeed(List<double> values) {
+  return _sortOrder(values.length, (a, b) {
+    final va = values[a];
+    final vb = values[b];
+    if (va <= 0 && vb <= 0) return 0;
+    if (va <= 0) return 1;
+    if (vb <= 0) return -1;
+    return vb.compareTo(va);
+  });
+}
+
 List<Proxy> sortProxies(
   List<Proxy> proxies,
   ProxiesSortType sortType, {
   int? Function(String proxyName)? delayOf,
+  double? Function(String proxyName)? downloadSpeedOf,
 }) {
   final order = switch (sortType) {
     ProxiesSortType.none || ProxiesSortType.stability => null,
@@ -432,6 +444,11 @@ List<Proxy> sortProxies(
     ProxiesSortType.delay => sortOrderByDelay(
       _delaySortValues(proxies, delayOf),
     ),
+    ProxiesSortType.downloadSpeed => sortOrderByDownloadSpeed([
+      for (final proxy in proxies)
+        downloadSpeedOf?.call(proxy.name) ??
+            nodeSpeedTestCoordinator.valueOf(proxy.name).bps,
+    ]),
   };
   if (order == null) return proxies;
   return [for (final index in order) proxies[index]];
@@ -716,6 +733,9 @@ class SortedGroupProxies extends _$SortedGroupProxies {
       );
       delayOf = (proxyName) => lookup(proxyName, group.testUrl);
     }
+    if (sortType == ProxiesSortType.downloadSpeed) {
+      ref.watch(sortNumProvider);
+    }
     if (proxies.length < backgroundSortThreshold) {
       return _lastSorted = sortProxies(proxies, sortType, delayOf: delayOf);
     }
@@ -729,9 +749,14 @@ class SortedGroupProxies extends _$SortedGroupProxies {
 
     var active = true;
     ref.onDispose(() => active = false);
-    final order = sortType == ProxiesSortType.name
-        ? compute(sortOrderByName, _nameSortKeys(proxies))
-        : compute(sortOrderByDelay, _delaySortValues(proxies, delayOf));
+    final order = switch (sortType) {
+      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(proxies)),
+      ProxiesSortType.downloadSpeed => compute(sortOrderByDownloadSpeed, [
+        for (final proxy in proxies)
+          nodeSpeedTestCoordinator.valueOf(proxy.name).bps,
+      ]),
+      _ => compute(sortOrderByDelay, _delaySortValues(proxies, delayOf)),
+    };
     order.then(
       (order) {
         if (!active) return;

@@ -1,0 +1,153 @@
+# 定制版安卓构建：arm64 与 universal，支持手动触发和 mod-v* 标签触发。
+# 与官方 build.yaml 的 Android 构建环境保持一致，使用仓库内固定的自签名证书，
+# 使后续版本可直接覆盖安装升级。
+name: build-custom-android
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'mod-v*'
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  SENTRY_BACKEND: none
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            label: arm64-v8a
+          - arch: universal
+            label: universal
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup Rust (Android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Setup Java (Android)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Setup Maven Mirror (Android)
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def redirect = { RepositoryHandler repositories ->
+              repositories.withType(MavenArtifactRepository).configureEach { repo ->
+                  def host = repo.url?.host
+                  if (host == 'repo.maven.apache.org' || host == 'repo1.maven.org') {
+                      repo.url = mirror
+                  }
+              }
+          }
+          beforeSettings { settings ->
+              redirect(settings.pluginManagement.repositories)
+              redirect(settings.dependencyResolutionManagement.repositories)
+          }
+          beforeProject { project ->
+              redirect(project.buildscript.repositories)
+              redirect(project.repositories)
+          }
+          EOF
+
+      - name: Setup Android NDK
+        shell: bash
+        run: |
+          NDK_VERSION="28.2.13676358"
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" >/dev/null 2>&1 || true
+          echo "ANDROID_NDK=${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Setup Golang
+        uses: actions/setup-go@v6
+        with:
+          go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
+          go-version: '1.26'
+          cache-dependency-path: core/go.sum
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+          cache-key: flutter-android-arm64-${{ hashFiles('**/pubspec.lock') }}
+          flutter-version-file: '.fvmrc'
+
+      - name: Clear Pub Cache Credentials
+        shell: bash
+        run: rm -f ~/.pub-cache/credentials.json 2>/dev/null || true
+
+      - name: Clean Gradle (Android)
+        run: |
+          cd android
+          flutter clean
+
+      - name: Build Bettbox Custom (Android ${{ matrix.label }})
+        shell: bash
+        run: |
+          flutter pub get
+          {
+            echo "storePassword=modspeed123"
+            echo "keyAlias=modspeed"
+            echo "keyPassword=modspeed123"
+          } >> android/local.properties
+          dart run build_runner build
+          dart setup.dart android --arch ${{ matrix.arch }}
+
+      - name: Rename APK
+        run: |
+          mkdir -p out-apk
+          cp dist/*.apk "out-apk/Bettbox-定制-${{ matrix.label }}.apk"
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Bettbox-custom-android-${{ matrix.label }}
+          path: out-apk/*.apk
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+
+  release:
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: Bettbox-custom-android-*
+          merge-multiple: true
+          skip-decompress: true
+          path: ./dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3.0.0
+        with:
+          tag_name: mod-speedtest-latest
+          target_commitish: ${{ github.sha }}
+          name: Bettbox 定制 · 5秒测速版
+          body: 基于官方最新 main（v1.20.7+），独立测网速按钮 + 右下角点击双测。包名 com.appshub.bettbox.custom，可与官方版共存。
+          prerelease: true
+          files: ./dist/*

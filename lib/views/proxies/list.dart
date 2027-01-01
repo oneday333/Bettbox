@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'speed_test_button.dart';
 
 class ProxiesListView extends StatefulWidget {
   const ProxiesListView({super.key});
@@ -617,6 +618,10 @@ class _GroupHeader extends ConsumerWidget {
                       );
                     },
                   ),
+                  GroupSpeedTestButton.icon(
+                    groupName: group.name,
+                    onPressed: _speedTest,
+                  ),
                   const SizedBox(width: 3),
                 ],
               ),
@@ -671,6 +676,15 @@ class _GroupHeader extends ConsumerWidget {
     await delayTest(
       targetGroup.all,
       testUrl: targetGroup.testUrl,
+      groupName: targetGroup.name,
+    );
+  }
+
+  Future<void> _speedTest() async {
+    final currentGroups = globalState.appController.getCurrentGroups();
+    final targetGroup = currentGroups.getGroup(group.name) ?? group;
+    await nodeSpeedTestCoordinator.testGroupSpeed(
+      targetGroup.all,
       groupName: targetGroup.name,
     );
   }
