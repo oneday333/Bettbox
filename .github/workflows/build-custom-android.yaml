@@ -131,9 +131,25 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
-      - name: Build and verify the signed custom APK
+      - name: Prepare release signing keystore
         env:
           CUSTOM_KEYSTORE: ${{ secrets.CUSTOM_ANDROID_KEYSTORE }}
+          BETTBOX_KEYSTORE_PATH: ${{ runner.temp }}/bettbox-release.p12
+          BETTBOX_STORE_PASSWORD: ${{ secrets.CUSTOM_ANDROID_STORE_PASSWORD }}
+          BETTBOX_KEY_PASSWORD: ${{ secrets.CUSTOM_ANDROID_KEY_PASSWORD }}
+          BETTBOX_KEY_ALIAS: ${{ secrets.CUSTOM_ANDROID_KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -n "$CUSTOM_KEYSTORE"
+          printf '%s' "$CUSTOM_KEYSTORE" | tr -d ' \t\r\n' | base64 -di > "$BETTBOX_KEYSTORE_PATH"
+          chmod 600 "$BETTBOX_KEYSTORE_PATH"
+          ls -l "$BETTBOX_KEYSTORE_PATH"
+          od -An -tx1 -N 8 "$BETTBOX_KEYSTORE_PATH"
+          keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -storepass:env BETTBOX_STORE_PASSWORD
+          echo "BETTBOX_KEYSTORE_PATH=$BETTBOX_KEYSTORE_PATH" >> "$GITHUB_ENV"
+      - name: Build and verify the signed custom APK
+        env:
           BETTBOX_KEYSTORE_PATH: ${{ runner.temp }}/bettbox-release.p12
           BETTBOX_STORE_PASSWORD: ${{ secrets.CUSTOM_ANDROID_STORE_PASSWORD }}
           BETTBOX_KEY_PASSWORD: ${{ secrets.CUSTOM_ANDROID_KEY_PASSWORD }}
@@ -142,11 +158,8 @@ jobs:
           CUSTOM_ARCH: ${{ matrix.label }}
         run: |
           set -euo pipefail
-          test -n "$CUSTOM_KEYSTORE" || { echo 'Custom signing secrets are missing'; exit 1; }
-          printf '%s' "$CUSTOM_KEYSTORE" | base64 --decode > "$BETTBOX_KEYSTORE_PATH"
-          chmod 600 "$BETTBOX_KEYSTORE_PATH"
           trap 'rm -f "$BETTBOX_KEYSTORE_PATH"' EXIT
-          keytool -list -keystore "$BETTBOX_KEYSTORE_PATH" -alias "$BETTBOX_KEY_ALIAS" -storepass:env BETTBOX_STORE_PASSWORD > /dev/null
+          keytool -list -storetype PKCS12 -keystore "$BETTBOX_KEYSTORE_PATH" -alias "$BETTBOX_KEY_ALIAS" -storepass:env BETTBOX_STORE_PASSWORD > /dev/null
           node customization/configure.cjs --check
           flutter pub get
           dart run build_runner build
