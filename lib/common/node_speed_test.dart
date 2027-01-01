@@ -29,17 +29,20 @@ class NodeSpeedTestValue {
   bool get isTesting => status == NodeSpeedTestStatus.testing;
 }
 
+/// 以“每秒多少 MB”展示（如 11.2M/s），更符合下载直觉。
 String formatNodeSpeedBps(double bps) {
-  final mbps = bps / 1e6;
-  if (mbps <= 0) return '0M';
-  if (mbps >= 1000) return '${(mbps / 1000).toStringAsFixed(1)}G';
-  return '${mbps.toStringAsFixed(mbps >= 100 ? 0 : 1)}M';
+  final mbPerSec = bps / 8 / 1e6;
+  if (mbPerSec <= 0) return '0M/s';
+  if (mbPerSec >= 1024) return '${(mbPerSec / 1024).toStringAsFixed(2)}G/s';
+  if (mbPerSec >= 100) return '${mbPerSec.toStringAsFixed(0)}M/s';
+  if (mbPerSec < 10) return '${mbPerSec.toStringAsFixed(2)}M/s';
+  return '${mbPerSec.toStringAsFixed(1)}M/s';
 }
 
 String formatNodeSpeedFull(double bps) {
+  final mbPerSec = bps / 8 / 1e6;
   final mbps = bps / 1e6;
-  if (mbps >= 1000) return '${(mbps / 1000).toStringAsFixed(2)} Gbps';
-  return '${mbps.toStringAsFixed(1)} Mbps';
+  return '${mbPerSec.toStringAsFixed(2)} MB/s (${mbps.toStringAsFixed(1)} Mbps)';
 }
 
 bool _isNonTestableName(String name) {
@@ -178,6 +181,10 @@ class NodeSpeedTestCoordinator extends ChangeNotifier {
             streams: streams,
             duration: const Duration(seconds: durationSeconds),
             isCancelled: () => generation != _batchGeneration,
+            onProgress: (currentBps) {
+              if (generation != _batchGeneration) return;
+              _setValues(cards, NodeSpeedTestValue(status: NodeSpeedTestStatus.testing, bps: currentBps));
+            },
           );
           if (generation != _batchGeneration) return;
           final value = bps != null && bps > 0
@@ -267,6 +274,10 @@ class NodeSpeedTestCoordinator extends ChangeNotifier {
         streams: settings.multiThread ? multiStreams : _singleStreamsFallback,
         duration: const Duration(seconds: durationSeconds),
         isCancelled: () => !isTestingProxy(proxyName),
+        onProgress: (currentBps) {
+          if (!isTestingProxy(proxyName)) return;
+          _setValues([proxyName], NodeSpeedTestValue(status: NodeSpeedTestStatus.testing, bps: currentBps));
+        },
       );
       if (!isTestingProxy(proxyName)) return;
       _setValues(
@@ -391,8 +402,11 @@ class NodeSpeedTestCoordinator extends ChangeNotifier {
     required int streams,
     required Duration duration,
     required bool Function() isCancelled,
+    void Function(double bps)? onProgress,
   }) async {
     var receivedBytes = 0;
+    var lastSampleBytes = 0;
+    var lastSampleUs = 0;
     var failedWorkers = 0;
     var windowStarted = false;
     final sw = Stopwatch();
@@ -400,11 +414,13 @@ class NodeSpeedTestCoordinator extends ChangeNotifier {
     final clients = <HttpClient>[];
     final subscriptions = <StreamSubscription<List<int>>>[];
     Timer? measureTimer;
+    Timer? progressTimer;
     Timer? hardTimeout;
     Timer? cancelPollTimer;
 
     void cleanup() {
       measureTimer?.cancel();
+      progressTimer?.cancel();
       hardTimeout?.cancel();
       cancelPollTimer?.cancel();
       for (final sub in subscriptions) {
@@ -478,9 +494,27 @@ class NodeSpeedTestCoordinator extends ChangeNotifier {
         if (!windowStarted) {
           windowStarted = true;
           sw.start();
+          lastSampleBytes = receivedBytes;
+          lastSampleUs = 0;
           measureTimer = Timer(duration, () {
             completeWith(currentSpeed());
           });
+          progressTimer = Timer.periodic(
+            const Duration(milliseconds: 500),
+            (_) {
+              if (completer.isCompleted || !sw.isRunning || onProgress == null) {
+                return;
+              }
+              final nowUs = sw.elapsedMicroseconds;
+              final deltaUs = nowUs - lastSampleUs;
+              if (deltaUs < 200000) return;
+              final deltaBytes = receivedBytes - lastSampleBytes;
+              lastSampleBytes = receivedBytes;
+              lastSampleUs = nowUs;
+              final instantBps = deltaBytes * 8 / (deltaUs / 1e6);
+              onProgress(instantBps);
+            },
+          );
         }
         final sub = response.listen(
           (chunk) {

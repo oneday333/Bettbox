@@ -162,19 +162,23 @@ class ProxySpeedText extends StatelessWidget {
           return const SizedBox.shrink();
         }
         Widget child;
-        if (value.status == NodeSpeedTestStatus.testing) {
+        if (value.status == NodeSpeedTestStatus.testing && value.bps <= 0) {
           child = SizedBox.square(
             dimension: labelSmallHeight - 3,
             child: const CircularProgressIndicator(strokeWidth: 1.6),
           );
-        } else if (value.status == NodeSpeedTestStatus.done && value.bps > 0) {
+        } else if ((value.status == NodeSpeedTestStatus.done ||
+                value.status == NodeSpeedTestStatus.testing) &&
+            value.bps > 0) {
           child = Text(
             formatNodeSpeedBps(value.bps),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: context.colorScheme.primary,
+              color: value.status == NodeSpeedTestStatus.testing
+                  ? context.colorScheme.tertiary
+                  : context.colorScheme.primary,
             ),
           );
         } else {
@@ -192,7 +196,7 @@ class ProxySpeedText extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => nodeSpeedTestCoordinator.testSingleProxy(proxy),
             child: Tooltip(
-              message: value.status == NodeSpeedTestStatus.done
+              message: value.bps > 0
                   ? formatNodeSpeedFull(value.bps)
                   : appLocalizations.speedTest,
               child: SizedBox(
