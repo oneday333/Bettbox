@@ -292,6 +292,14 @@ function InitializeUninstall(): Boolean;
 var
   Response: Integer;
 begin
+  { Setup-driven upgrade uninstall runs silently; never block it with a data-removal prompt }
+  if UninstallSilent then
+  begin
+    ShouldCleanUserData := False;
+    Result := True;
+    exit;
+  end;
+
   Response := MsgBox(CustomMessage('RemoveUserDataPrompt'), mbConfirmation, MB_YESNOCANCEL);
   
   if Response = IDCANCEL then
