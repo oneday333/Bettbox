@@ -206,7 +206,8 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(toolbox.HandleSpeedTestServers(data))
 		return
 	case cancelSpeedTestMethod:
-		result.success(toolbox.HandleCancelSpeedTest())
+		taskID, _ := action.Data.(string)
+        result.success(toolbox.HandleCancelSpeedTestTask(taskID))
 		return
 	case startStunTestMethod:
 		data := action.Data.(string)

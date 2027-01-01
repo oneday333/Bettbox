@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bett_box/services/speed_test_tasks.dart';
 
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
@@ -12,6 +13,10 @@ class ClashMessage {
     controller.stream.listen((message) {
       if (message.isEmpty) return;
       final m = AppMessage.fromJson(message);
+      if (m.type == AppMessageType.speedTest) {
+        final data = m.data as Map<String, Object?>;
+        if (!speedTestTasks.accepts(data['task-id'] as String?)) return;
+      }
       List<Delay>? delays;
       for (final AppMessageListener listener in _listeners) {
         switch (m.type) {

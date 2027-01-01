@@ -1,25 +1,89 @@
-# 定制版安卓构建：arm64 与 universal，支持手动触发和 mod-v* 标签触发。
-# 与官方 build.yaml 的 Android 构建环境保持一致，使用仓库内固定的自签名证书，
-# 使后续版本可直接覆盖安装升级。
 name: build-custom-android
 
 on:
   workflow_dispatch:
   push:
-    tags:
-      - 'mod-v*'
+    branches: [custom-speedtest-v2, 'codex/**', 'update/**']
+    tags: ['mod-v*']
+  pull_request:
+    branches: [custom-speedtest-v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-android-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 env:
   GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   SENTRY_BACKEND: none
 
 jobs:
-  build:
+  flutter-check:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: write
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+      - name: Check centralized custom configuration
+        run: node customization/configure.cjs --check
+      - name: Generate upstream models
+        run: |
+          flutter pub get
+          dart run build_runner build
+      - name: Analyze before expensive native builds
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Verify task ownership, cancellation, ordering and regression tests
+        run: flutter test test/features/node_speed_test test/pages/speed_test_outbound_test.dart test/providers/proxies_state_test.dart
+      - name: Export formatted Dart sources
+        if: always()
+        run: |
+          dart format lib/features/node_speed_test lib/services lib/customization lib/clash/core.dart lib/clash/interface.dart lib/clash/message.dart lib/pages/speed_test.dart lib/views/proxies/card.dart lib/views/proxies/speed_test_button.dart lib/common/node_speed_test.dart lib/common/identity.dart test/features/node_speed_test
+          git diff --binary > custom-format.patch
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: custom-formatted-source
+          path: custom-format.patch
+
+  native-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v6
+        with:
+          go-download-base-url: https://github.com/MetaCubeX/go/releases/download/build
+          go-version: '1.26'
+          cache-dependency-path: core/go.sum
+      - name: Verify download-only, full mode and native task isolation
+        working-directory: core
+        run: |
+          gofmt -w toolbox/speedtest.go toolbox/speedtest_tasks.go toolbox/speedtest_custom_test.go action.go
+          go test -race ./toolbox -run 'TestCustomSpeed|TestSpeedTester|TestSpeedTestProbeSharesCancel' -count=1 -timeout 180s
+      - name: Export formatted Go sources
+        if: always()
+        run: git diff --binary > custom-go-format.patch
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: custom-go-formatted-source
+          path: custom-go-format.patch
+
+  build:
+    needs: [flutter-check, native-check]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -29,125 +93,77 @@ jobs:
           - arch: universal
             label: universal
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           submodules: recursive
-          fetch-depth: 1
-
-      - name: Setup Rust (Android)
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
-
-      - name: Setup Java (Android)
-        uses: actions/setup-java@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: 'gradle'
-
-      - name: Setup Maven Mirror (Android)
-        shell: bash
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
-          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-          def redirect = { RepositoryHandler repositories ->
-              repositories.withType(MavenArtifactRepository).configureEach { repo ->
-                  def host = repo.url?.host
-                  if (host == 'repo.maven.apache.org' || host == 'repo1.maven.org') {
-                      repo.url = mirror
-                  }
-              }
-          }
-          beforeSettings { settings ->
-              redirect(settings.pluginManagement.repositories)
-              redirect(settings.dependencyResolutionManagement.repositories)
-          }
-          beforeProject { project ->
-              redirect(project.buildscript.repositories)
-              redirect(project.repositories)
-          }
-          EOF
-
-      - name: Setup Android NDK
-        shell: bash
-        run: |
-          NDK_VERSION="28.2.13676358"
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" >/dev/null 2>&1 || true
-          echo "ANDROID_NDK=${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
-
-      - name: Setup Golang
-        uses: actions/setup-go@v6
+          cache: gradle
+      - uses: actions/setup-go@v6
         with:
-          go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
+          go-download-base-url: https://github.com/MetaCubeX/go/releases/download/build
           go-version: '1.26'
           cache-dependency-path: core/go.sum
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
+          flutter-version-file: .fvmrc
           cache: true
-          cache-key: flutter-android-arm64-${{ hashFiles('**/pubspec.lock') }}
-          flutter-version-file: '.fvmrc'
-
-      - name: Clear Pub Cache Credentials
-        shell: bash
-        run: rm -f ~/.pub-cache/credentials.json 2>/dev/null || true
-
-      - name: Clean Gradle (Android)
+      - name: Prepare Android NDK
         run: |
-          cd android
-          flutter clean
-
-      - name: Build Bettbox Custom (Android ${{ matrix.label }})
-        shell: bash
+          sdkmanager --install 'ndk;28.2.13676358'
+          echo "ANDROID_NDK=${ANDROID_SDK_ROOT}/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - name: Build and verify the signed custom APK
+        env:
+          CUSTOM_KEYSTORE: ${{ secrets.CUSTOM_ANDROID_KEYSTORE }}
+          BETTBOX_KEYSTORE_PATH: ${{ runner.temp }}/bettbox-release.p12
+          BETTBOX_STORE_PASSWORD: ${{ secrets.CUSTOM_ANDROID_STORE_PASSWORD }}
+          BETTBOX_KEY_PASSWORD: ${{ secrets.CUSTOM_ANDROID_KEY_PASSWORD }}
+          BETTBOX_KEY_ALIAS: ${{ secrets.CUSTOM_ANDROID_KEY_ALIAS }}
+          EXPECTED_CERT_SHA256: ${{ vars.CUSTOM_ANDROID_CERT_SHA256 }}
+          CUSTOM_ARCH: ${{ matrix.label }}
         run: |
+          set -euo pipefail
+          test -n "$CUSTOM_KEYSTORE" || { echo 'Custom signing secrets are missing'; exit 1; }
+          printf '%s' "$CUSTOM_KEYSTORE" | base64 --decode > "$BETTBOX_KEYSTORE_PATH"
+          chmod 600 "$BETTBOX_KEYSTORE_PATH"
+          trap 'rm -f "$BETTBOX_KEYSTORE_PATH"' EXIT
+          keytool -list -keystore "$BETTBOX_KEYSTORE_PATH" -alias "$BETTBOX_KEY_ALIAS" -storepass:env BETTBOX_STORE_PASSWORD > /dev/null
+          node customization/configure.cjs --check
           flutter pub get
-          {
-            echo "storePassword=modspeed123"
-            echo "keyAlias=modspeed"
-            echo "keyPassword=modspeed123"
-          } >> android/local.properties
           dart run build_runner build
           dart setup.dart android --arch ${{ matrix.arch }}
-
-      - name: Rename APK
-        run: |
-          mkdir -p out-apk
-          cp dist/*.apk "out-apk/Bettbox-定制-${{ matrix.label }}.apk"
-
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@v7
+          export BUILD_COMMIT=$(git rev-parse HEAD)
+          node customization/package.cjs
+          signer=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in out-apk/*.apk; do
+            actual=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')
+            test -n "$EXPECTED_CERT_SHA256" && test "$actual" = "$EXPECTED_CERT_SHA256"
+          done
+      - uses: actions/upload-artifact@v7
         with:
           name: Bettbox-custom-android-${{ matrix.label }}
-          path: out-apk/*.apk
-          archive: false
-          overwrite: true
+          path: out-apk/*
           if-no-files-found: error
 
   release:
-    needs: [build]
-    runs-on: ubuntu-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/mod-v')
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: Download Artifacts
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
           pattern: Bettbox-custom-android-*
-          merge-multiple: true
-          skip-decompress: true
-          path: ./dist
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3.0.0
+          path: release
+      - uses: softprops/action-gh-release@v3.0.0
         with:
-          tag_name: mod-speedtest-latest
-          target_commitish: ${{ github.sha }}
-          name: Bettbox 定制 · 5秒测速版
-          body: 基于官方最新 main（v1.20.7+），独立测网速按钮 + 右下角点击双测。包名 com.appshub.bettbox.custom，可与官方版共存。
           prerelease: true
-          files: ./dist/*
+          generate_release_notes: true
+          files: release/**/*.apk

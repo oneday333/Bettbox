@@ -1,3 +1,5 @@
+import '../customization/build_config.dart';
+
 const _useDevIdentity = bool.fromEnvironment('APP_DEV');
 const _useStandardBuild = bool.fromEnvironment('APP_STANDARD');
 
@@ -7,10 +9,10 @@ class AppIdentity {
 
   static const productName = 'Bettbox';
   static const devSuffix = 'Dev';
-  static const packageId = 'com.appshub.bettbox.custom';
+  static const packageId = CustomBuild.applicationId;
 
   static const compactName = isDev ? '$productName$devSuffix' : productName;
-  static const displayName = isDev ? '$productName Dev' : productName;
+  static const displayName = isDev ? '$productName Dev' : CustomBuild.appName;
   static const mainExecutableName = productName;
   static const coreExecutableName = '${compactName}Core';
   static const dataDirName = compactName;

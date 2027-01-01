@@ -572,7 +572,7 @@ class ClashCore {
     return CoreStatus.fromJson(Map<String, dynamic>.from(decoded));
   }
 
-  SpeedTestState? _decodeSpeedTestState(String value) {
+  SpeedTestState? _decodeSpeedTestState(String value, {String taskId = ''}) {
     if (value.isEmpty) {
       return null;
     }
@@ -580,28 +580,34 @@ class ClashCore {
     if (decoded is! Map) {
       return null;
     }
+    if (taskId.isNotEmpty && decoded['task-id'] != taskId) {
+      throw StateError('Speed test result belongs to another request');
+    }
     return SpeedTestState.fromJson(Map<String, dynamic>.from(decoded));
   }
 
   Future<SpeedTestState?> startSpeedTest({
     required SpeedTestSettings settings,
     required String proxy,
+    String taskId = '',
+    bool downloadOnly = false,
   }) async {
     final value = await clashInterface.startSpeedTest(
-      json.encode(settings.toParams(proxy)),
+      json.encode({...settings.toParams(proxy), 'task-id': taskId, 'download-only': downloadOnly}),
     );
-    return _decodeSpeedTestState(value);
+    return _decodeSpeedTestState(value, taskId: taskId);
   }
 
   Future<SpeedTestState?> probeSpeedTest({
     required SpeedTestSettings settings,
     required String proxy,
+    String taskId = '',
   }) async {
     final isZh = Intl.getCurrentLocale().toLowerCase().startsWith('zh');
     final value = await clashInterface.probeSpeedTest(
-      json.encode({...settings.toParams(proxy), 'lang': isZh ? 'zh-CN' : ''}),
+      json.encode({...settings.toParams(proxy), 'lang': isZh ? 'zh-CN' : '', 'task-id': taskId}),
     );
-    return _decodeSpeedTestState(value);
+    return _decodeSpeedTestState(value, taskId: taskId);
   }
 
   Future<List<SpeedTestNode>> getSpeedTestServers({
@@ -621,8 +627,10 @@ class ClashCore {
     ];
   }
 
-  Future<void> cancelSpeedTest() async {
-    await clashInterface.cancelSpeedTest();
+  Future<void> cancelSpeedTest({String taskId = ''}) async {
+    if (!await clashInterface.cancelSpeedTest(taskId)) {
+      throw StateError('Speed test cancellation was not acknowledged');
+    }
   }
 
   Future<StunTestState?> startStunTest({

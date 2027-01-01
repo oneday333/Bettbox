@@ -1,4 +1,5 @@
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/features/node_speed_test/widgets/speed_text.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
@@ -51,7 +52,7 @@ class ProxyDelayText extends StatelessWidget {
   final Proxy proxy;
   final String? testUrl;
   final bool enableTest;
-  final VoidCallback? onTestExtra;
+  final Future<void> Function()? onTestExtra;
 
   const ProxyDelayText({
     super.key,
@@ -68,10 +69,13 @@ class ProxyDelayText extends StatelessWidget {
     };
   }
 
-  void _handleTestCurrentDelay() {
+  Future<void> _handleTestCurrentDelay() async {
     if (_isNonTestableProxy) return;
-    proxyDelayTest(proxy, testUrl);
-    onTestExtra?.call();
+    if (onTestExtra != null) {
+      await onTestExtra!();
+    } else {
+      await proxyDelayTest(proxy, testUrl);
+    }
   }
 
   @override
@@ -134,79 +138,6 @@ class ProxyDelayText extends StatelessWidget {
           return GestureDetector(onTap: _handleTestCurrentDelay, child: text);
         },
       ),
-    );
-  }
-}
-
-class ProxySpeedText extends StatelessWidget {
-  final Proxy proxy;
-
-  const ProxySpeedText({super.key, required this.proxy});
-
-  bool get _isNonTestable {
-    return switch (proxy.name.toUpperCase()) {
-      'REJECT' || 'REJECT-DROP' || 'PASS' => true,
-      _ => proxy.type.toUpperCase() == 'REMATCH',
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isNonTestable) return const SizedBox.shrink();
-    final labelSmallHeight = globalState.measure.labelSmallHeight;
-    return ListenableBuilder(
-      listenable: nodeSpeedTestCoordinator,
-      builder: (context, _) {
-        final value = nodeSpeedTestCoordinator.valueOf(proxy.name);
-        if (value.status == NodeSpeedTestStatus.idle) {
-          return const SizedBox.shrink();
-        }
-        Widget child;
-        if (value.status == NodeSpeedTestStatus.testing && value.bps <= 0) {
-          child = SizedBox.square(
-            dimension: labelSmallHeight - 3,
-            child: const CircularProgressIndicator(strokeWidth: 1.6),
-          );
-        } else if ((value.status == NodeSpeedTestStatus.done ||
-                value.status == NodeSpeedTestStatus.testing) &&
-            value.bps > 0) {
-          child = Text(
-            formatNodeSpeedBps(value.bps),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: value.status == NodeSpeedTestStatus.testing
-                  ? context.colorScheme.tertiary
-                  : context.colorScheme.primary,
-            ),
-          );
-        } else {
-          child = Text(
-            '×',
-            style: context.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: context.colorScheme.error,
-            ),
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => nodeSpeedTestCoordinator.testSingleProxy(proxy),
-            child: Tooltip(
-              message: value.bps > 0
-                  ? formatNodeSpeedFull(value.bps)
-                  : appLocalizations.speedTest,
-              child: SizedBox(
-                height: labelSmallHeight,
-                child: Align(alignment: Alignment.center, child: child),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -408,7 +339,7 @@ class ProxyCard extends StatelessWidget {
             proxy: proxy,
             testUrl: testUrl,
             onTestExtra: () =>
-                nodeSpeedTestCoordinator.testSingleProxy(proxy),
+                nodeSpeedTestCoordinator.testSingleProxy(proxy, testUrl: testUrl, includeDelay: true),
           ),
         ),
       ],

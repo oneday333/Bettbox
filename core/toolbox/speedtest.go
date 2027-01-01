@@ -106,6 +106,8 @@ func getSpeedUploadPayload() []byte {
 }
 
 type SpeedTestParams struct {
+    TaskID string `json:"task-id"`
+    DownloadOnly bool `json:"download-only"`
 	Provider     string              `json:"provider"`
 	Lang         string              `json:"lang"`
 	Proxy        string              `json:"proxy"`
@@ -132,6 +134,7 @@ type SpeedTestServer struct {
 }
 
 type SpeedTestState struct {
+    TaskID string `json:"task-id"`
 	Provider        string             `json:"provider"`
 	Protocol        string             `json:"protocol"`
 	Fallback        bool               `json:"fallback"`
@@ -214,14 +217,21 @@ func beginSpeedTest() (context.Context, func()) {
 func HandleStartSpeedTest(paramsString string) string {
 	params := SpeedTestParams{}
 	_ = json.Unmarshal([]byte(paramsString), &params)
-	ctx, finish := beginSpeedTest()
+	ctx, finish, available := beginNativeSpeedTest(params.TaskID)
+    if !available {
+        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
+        return string(data)
+    }
 	defer func() {
 		finish()
 		releaseToolMemory()
 	}()
 
 	direct := !coreRunning()
-
+    if direct && params.DownloadOnly {
+        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "unavailable", Direct: true})
+        return string(data)
+    }
 	tester := newSpeedTester(params, direct)
 	tester.run(ctx, func(state SpeedTestState) {
 		notify(MessageSpeedTest, state)
@@ -234,7 +244,11 @@ func HandleProbeSpeedTest(paramsString string) string {
 	params := SpeedTestParams{}
 	_ = json.Unmarshal([]byte(paramsString), &params)
 	direct := !coreRunning()
-	ctx, finish := beginSpeedTest()
+	ctx, finish, available := beginNativeSpeedTest(params.TaskID)
+    if !available {
+        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
+        return string(data)
+    }
 	defer finish()
 	tester := newSpeedTester(params, direct)
 	tester.probeOnly(ctx)
@@ -291,6 +305,7 @@ func newSpeedTester(params SpeedTestParams, direct bool) *speedTester {
 		params: params,
 		direct: direct,
 		state: SpeedTestState{
+            TaskID: params.TaskID,
 			Provider: params.Provider,
 			Protocol: speedTestProtocolTCP,
 			Streams:  params.Streams,
@@ -583,16 +598,22 @@ func (t *speedTester) fetchExitIP(ctx context.Context, target *speedTestTarget) 
 }
 
 func (t *speedTester) execute(ctx context.Context) error {
-	target, err := t.resolveTarget(ctx)
-	if err != nil {
+	prepareCtx := ctx
+    prepareCancel := func() {}
+    if t.params.DownloadOnly {
+        prepareCtx, prepareCancel = context.WithTimeout(ctx, 20*time.Second)
+    }
+    defer prepareCancel()
+    target, err := t.resolveTarget(prepareCtx)
+    if err != nil {
 		return err
 	}
 
 	if t.params.Protocol != speedTestProtocolTCP {
 		protocol := speedTestProtocolTCP
-		if t.params.Protocol == speedTestProtocolQuic && t.setupQuic(ctx, target) {
+		if t.params.Protocol == speedTestProtocolQuic && t.setupQuic(prepareCtx, target) {
 			protocol = speedTestProtocolQuic
-		} else if ctx.Err() == nil && t.setupH2(ctx, target) {
+		} else if ctx.Err() == nil && t.setupH2(prepareCtx, target) {
 			protocol = speedTestProtocolH2
 		}
 		if ctx.Err() != nil {
@@ -604,7 +625,8 @@ func (t *speedTester) execute(ctx context.Context) error {
 		})
 	}
 
-	t.setPhase(speedTestPhaseLatency)
+	if !t.params.DownloadOnly {
+t.setPhase(speedTestPhaseLatency)
 	samples := t.measureLatency(ctx, target, speedTestLatencyCount, func(done int) {
 		t.update(func(state *SpeedTestState) {
 			state.Progress = float64(done) / speedTestLatencyCount
@@ -622,7 +644,9 @@ func (t *speedTester) execute(ctx context.Context) error {
 		state.Jitter = jitter
 	})
 
-	t.setPhase(speedTestPhaseDownload)
+	}
+    if err := prepareCtx.Err(); err != nil { return err }
+    t.setPhase(speedTestPhaseDownload)
 	download, downloadLoaded := t.measureLoad(ctx, target, t.downloadWorker(target.downloadURL))
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -635,7 +659,8 @@ func (t *speedTester) execute(ctx context.Context) error {
 		state.DownloadLatency = median(downloadLoaded)
 	})
 
-	t.setPhase(speedTestPhaseUpload)
+	if t.params.DownloadOnly { return nil }
+    t.setPhase(speedTestPhaseUpload)
 	upload, uploadLoaded := t.measureLoad(ctx, target, t.uploadWorker(target.uploadURL))
 	if ctx.Err() != nil {
 		return ctx.Err()
