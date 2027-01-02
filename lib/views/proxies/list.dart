@@ -276,6 +276,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       group.name,
       group.all,
       profileId: globalState.config.currentProfile?.id,
+      includeAutoCompanion: true,
     );
     final proxyIndex = selectedName.isEmpty
         ? -1
@@ -364,6 +365,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
                 group.name,
                 group.all,
                 profileId: globalState.config.currentProfile?.id,
+                includeAutoCompanion: true,
               )
               .length;
 
@@ -402,6 +404,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
             group.name,
             group.all,
             profileId: pid,
+            includeAutoCompanion: true,
           )
         : const <Proxy>[];
     final isTranslucent = WallpaperScope.translucencyOf(context) != null;

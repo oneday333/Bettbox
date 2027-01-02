@@ -63,7 +63,7 @@ proxy-groups:
 		t.Fatalf("unexpected companion name for 香港: %q ok=%v", hkAuto, ok)
 	}
 	hkComp := findGroupByName(raw2.ProxyGroup, hkAuto)
-	if hkComp == nil || hkComp["type"] != "url-test" || hkComp["hidden"] != true {
+	if hkComp == nil || hkComp["type"] != "url-test" || hkComp["hidden"] != true || hkComp["icon"] != autoSelectIcon {
 		t.Fatalf("companion group invalid: %v", hkComp)
 	}
 	hkParent := findGroupByName(raw2.ProxyGroup, "香港")

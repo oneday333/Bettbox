@@ -138,7 +138,8 @@
       "files": {
         "core/profile/auto_select.go": [
           "func patchAutoSelectGroups(",
-          "func AutoSelectCompanionFor("
+          "func AutoSelectCompanionFor(",
+          "\"icon\":           autoSelectIcon"
         ],
         "core/profile/patch.go": [
           "patchAutoSelectGroups(raw, params)",
@@ -176,6 +177,17 @@
         ],
         "lib/views/proxies/delay_stability.dart": [
           "speedWidget"
+        ],
+        "lib/features/node_speed_test/group_airport_filter.dart": [
+          "includeAutoCompanion",
+          "isAutoSelectCompanionGroup",
+          "updateAutoCompanions"
+        ],
+        "lib/views/proxies/list.dart": [
+          "includeAutoCompanion: true"
+        ],
+        "lib/views/proxies/tab.dart": [
+          "includeAutoCompanion: true"
         ]
       }
     }

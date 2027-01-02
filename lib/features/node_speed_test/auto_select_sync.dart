@@ -44,6 +44,7 @@ class GroupAutoSelectSyncer {
     }
     final groups = _groups;
     if (groups == null || groups.isEmpty) return;
+    groupAirportFilterStore.updateAutoCompanions(groups);
     final profileId = _profileId;
 
     final set = <String, List<String>>{};

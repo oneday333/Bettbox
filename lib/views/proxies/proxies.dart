@@ -298,8 +298,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   void _scheduleAutoSelectSync({bool? coreRunning}) {
     if (!CustomBuild.nodeSpeedTestEnabled || !mounted) return;
     final running = coreRunning ?? (ref.read(runTimeProvider) != null);
+    final groups = ref.read(groupsProvider);
+    groupAirportFilterStore.updateAutoCompanions(groups);
     groupAutoSelectSyncer.schedule(
-      groups: ref.read(groupsProvider),
+      groups: groups,
       profileId: ref.read(currentProfileIdProvider),
       sessionTag: '$running',
     );

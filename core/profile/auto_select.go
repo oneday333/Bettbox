@@ -9,7 +9,11 @@ import (
 	"github.com/metacubex/mihomo/config"
 )
 
-const autoSelectSuffix = "-自动"
+const (
+	autoSelectSuffix = "-自动"
+	// Same bundled Qure Auto.svg icon used by native url-test groups.
+	autoSelectIcon = "https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg"
+)
 
 var autoSelectRegistry = struct {
 	sync.RWMutex
@@ -180,6 +184,7 @@ func patchAutoSelectGroups(raw *config.RawConfig, params *PatchParams) {
 			"tolerance":      tolerance,
 			"lazy":           true,
 			"hidden":         true,
+			"icon":           autoSelectIcon,
 			"exclude-type":   "DIRECT",
 			"empty-fallback": "REJECT",
 			"x-auto-parent":  parentName,

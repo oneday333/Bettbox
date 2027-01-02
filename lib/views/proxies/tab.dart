@@ -581,6 +581,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
           widget.group.name,
           sortedProxies,
           profileId: pid,
+          includeAutoCompanion: true,
         );
         proxies = displayed;
         if (!identical(_cachedProxies, displayed)) {

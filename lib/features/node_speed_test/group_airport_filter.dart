@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/common/preferences.dart';
+import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/common.dart';
 import 'package:bett_box/models/core.dart';
 import 'package:bett_box/models/profile.dart';
@@ -12,6 +13,15 @@ import 'package:flutter/foundation.dart';
 import 'airport_store.dart';
 
 const _kFilterPrefsKey = 'group_airport_filter_v1';
+
+/// Native Qure Auto.svg icon assigned to hidden url-test auto-select companions.
+const kAutoSelectCompanionIcon =
+    'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg';
+
+bool isAutoSelectCompanionGroup(Group group) =>
+    group.hidden == true &&
+    group.type == GroupType.URLTest &&
+    group.icon == kAutoSelectCompanionIcon;
 
 String groupAirportFilterKey(String? profileId, String groupName) =>
     '${profileId ?? '<none>'}\u0000$groupName';
@@ -40,7 +50,23 @@ class GroupAirportFilterStore extends ChangeNotifier {
   final Map<String, _FilterCacheEntry> _cache = <String, _FilterCacheEntry>{};
   Map<String, Set<String>> _proxyToAirports = const {};
   Set<String> _catalogIds = const {};
+  Set<String> _autoCompanions = const {};
+  int _autoCompanionsVersion = 0;
   int catalogVersion = 0;
+
+  /// Registers hidden auto-select companion names from the raw group list.
+  /// Does not notify listeners itself: companion changes only occur together
+  /// with a groupsProvider update, which already rebuilds proxy views.
+  void updateAutoCompanions(Iterable<Group> groups) {
+    final names = <String>{
+      for (final group in groups)
+        if (isAutoSelectCompanionGroup(group)) group.name,
+    };
+    if (setEquals(_autoCompanions, names)) return;
+    _autoCompanions = names;
+    _autoCompanionsVersion++;
+    _cache.clear();
+  }
 
   Future<void>? _initFuture;
 
@@ -139,17 +165,23 @@ class GroupAirportFilterStore extends ChangeNotifier {
 
   int filterSignatureOf(String groupName, {String? profileId}) {
     final raw = _selections[groupAirportFilterKey(profileId, groupName)];
-    return Object.hash(catalogVersion, raw?.join('\u0001').hashCode ?? 0);
+    return Object.hash(
+      catalogVersion,
+      _autoCompanionsVersion,
+      raw?.join('\u0001').hashCode ?? 0,
+    );
   }
 
   List<Proxy> filterProxies(
     String groupName,
     List<Proxy> proxies, {
     String? profileId,
+    bool includeAutoCompanion = false,
   }) {
     final pid = profileId;
-    final key = groupAirportFilterKey(pid, groupName);
-    final raw = _selections[key];
+    final baseKey = groupAirportFilterKey(pid, groupName);
+    final key = includeAutoCompanion ? '$baseKey\u0000ui' : baseKey;
+    final raw = _selections[baseKey];
     if (raw == null || raw.isEmpty || _proxyToAirports.isEmpty) {
       _cache.remove(key);
       return proxies;
@@ -169,7 +201,9 @@ class GroupAirportFilterStore extends ChangeNotifier {
     }
     final filtered = <Proxy>[
       for (final proxy in proxies)
-        if (_matchesAirports(proxy.name, active)) proxy,
+        if (_matchesAirports(proxy.name, active) ||
+            (includeAutoCompanion && _autoCompanions.contains(proxy.name)))
+          proxy,
     ];
     final result = filtered.isEmpty ? proxies : filtered;
     _cache[key] = _FilterCacheEntry(proxies, raw, active, result);

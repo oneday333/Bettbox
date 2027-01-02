@@ -77,6 +77,44 @@ void main() {
       expect(store.hasFilter('香港', profileId: 'p1'), isFalse);
     });
 
+    test('auto companion stays visible for UI but excluded from pool', () {
+      const companionName = '香港-自动';
+      final companionGroup = Group(
+        type: GroupType.URLTest,
+        name: companionName,
+        hidden: true,
+        icon: kAutoSelectCompanionIcon,
+      );
+      expect(isAutoSelectCompanionGroup(companionGroup), isTrue);
+      final all = [
+        _p(companionName, type: 'URLTest'),
+        _p('[ A机场 ] - HK-1'),
+        _p('[ B机场 ] - HK-2'),
+        _p('[ A机场 ] - HK-3'),
+      ];
+      store.updateAutoCompanions([companionGroup]);
+      final aId = _optionId(store, '甲机场');
+      store.setSelectedAirports('香港', [aId], profileId: 'p1');
+
+      final ui = store.filterProxies(
+        '香港',
+        all,
+        profileId: 'p1',
+        includeAutoCompanion: true,
+      );
+      expect(ui.map((p) => p.name).toList(), [
+        companionName,
+        '[ A机场 ] - HK-1',
+        '[ A机场 ] - HK-3',
+      ]);
+
+      final pool = store.filterProxies('香港', all, profileId: 'p1');
+      expect(pool.map((p) => p.name).toList(), [
+        '[ A机场 ] - HK-1',
+        '[ A机场 ] - HK-3',
+      ]);
+    });
+
     test(
       'single airport filter intersects with group nodes and keeps order',
       () {
