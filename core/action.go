@@ -325,6 +325,10 @@ func handleAction(action *Action, result ActionResult) {
 		handleRecordNodeSpeed(action.Data.(string))
 		result.success("true")
 		return
+	case syncAutoSelectTargetsMethod:
+		handleSyncAutoSelectTargets(action.Data.(string))
+		result.success("true")
+		return
 	case getConnectionsMethod:
 		result.success(handleGetConnections())
 		return

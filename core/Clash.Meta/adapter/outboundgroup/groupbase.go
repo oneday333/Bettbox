@@ -39,6 +39,7 @@ type GroupBase struct {
 	getProxiesMutex  sync.Mutex
 	providerVersions []uint32
 	providerProxies  []C.Proxy
+	allowedNames     map[string]struct{}
 }
 
 type GroupBaseOption struct {
@@ -133,7 +134,7 @@ func (gb *GroupBase) GetProxies(touch bool) []C.Proxy {
 	defer gb.getProxiesMutex.Unlock()
 
 	// return the cached proxies if version not changed
-	if slices.Equal(providerVersions, gb.providerVersions) {
+	if gb.providerProxies != nil && slices.Equal(providerVersions, gb.providerVersions) {
 		return gb.providerProxies
 	}
 
@@ -219,6 +220,16 @@ func (gb *GroupBase) GetProxies(touch bool) []C.Proxy {
 				}
 			}
 			newProxies = append(newProxies, p)
+		}
+		proxies = newProxies
+	}
+
+	if gb.allowedNames != nil {
+		var newProxies []C.Proxy
+		for _, p := range proxies {
+			if _, ok := gb.allowedNames[p.Name()]; ok {
+				newProxies = append(newProxies, p)
+			}
 		}
 		proxies = newProxies
 	}

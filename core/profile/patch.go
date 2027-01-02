@@ -57,6 +57,7 @@ type PatchParams struct {
 	SharedRules        *PatchSharedRules `json:"shared-rules"`
 	GlobalRules        *PatchRules       `json:"global-rules"`
 	DisabledGroups     []string          `json:"disabled-groups"`
+	AutoSelectGroups   bool              `json:"auto-select-groups"`
 	SelectGlobal       bool              `json:"select-global"`
 	Nodes              []PatchNode       `json:"nodes"`
 }
@@ -138,6 +139,9 @@ func ApplyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	raw.ProxyGroup = filterGroups(raw.ProxyGroup, func(name string) bool {
 		return name != "GLOBAL"
 	})
+	if params.AutoSelectGroups {
+		patchAutoSelectGroups(raw, params)
+	}
 	patchBettboxRuleSets(raw, params.ProvidersPath)
 	return global, nil
 }

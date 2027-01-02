@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/customization/build_config.dart';
+import 'package:bett_box/features/node_speed_test/auto_select_sync.dart';
+import 'package:bett_box/features/node_speed_test/group_airport_filter.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/common.dart';
 import 'package:bett_box/models/profile.dart';
@@ -259,6 +261,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   @override
   void initState() {
     super.initState();
+    groupAirportFilterStore.addListener(_scheduleAutoSelectSync);
     ref.listenManual(providersProvider.select((state) => state.isNotEmpty), (
       prev,
       next,
@@ -284,10 +287,30 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
   }
 
+  @override
+  void dispose() {
+    groupAirportFilterStore.removeListener(_scheduleAutoSelectSync);
+    super.dispose();
+  }
+
   String? _lastAirportCatalogKey;
+
+  void _scheduleAutoSelectSync({bool? coreRunning}) {
+    if (!CustomBuild.nodeSpeedTestEnabled || !mounted) return;
+    final running = coreRunning ?? (ref.read(runTimeProvider) != null);
+    groupAutoSelectSyncer.schedule(
+      groups: ref.read(groupsProvider),
+      profileId: ref.read(currentProfileIdProvider),
+      sessionTag: '$running',
+    );
+  }
 
   void _scheduleAirportCatalogLoad() {
     if (!CustomBuild.nodeSpeedTestEnabled) return;
+    final coreRunning = ref.watch(
+      runTimeProvider.select((state) => state != null),
+    );
+    _scheduleAutoSelectSync(coreRunning: coreRunning);
     unawaited(groupAirportFilterStore.ensureInitialized());
     final groups = ref.watch(groupsProvider);
     if (groups.isEmpty) return;
@@ -304,14 +327,13 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     _lastAirportCatalogKey = key;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(
-        groupAirportFilterStore.ensureCatalogLoaded(
-          groups: groups,
-          profile: profile,
-          allProfiles: allProfiles,
-          providers: providers,
-        ),
+      final loadFuture = groupAirportFilterStore.ensureCatalogLoaded(
+        groups: groups,
+        profile: profile,
+        allProfiles: allProfiles,
+        providers: providers,
       );
+      unawaited(loadFuture.whenComplete(_scheduleAutoSelectSync));
     });
   }
 

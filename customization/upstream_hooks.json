@@ -131,6 +131,53 @@
           "@drawable/splash_blank"
         ]
       }
+    },
+    {
+      "id": "per-group-auto-select-with-airport-filter",
+      "feature": "Hidden url-test companion per select group, dynamic airport filter pool sync, and health ranking inline speed",
+      "files": {
+        "core/profile/auto_select.go": [
+          "func patchAutoSelectGroups(",
+          "func AutoSelectCompanionFor("
+        ],
+        "core/profile/patch.go": [
+          "patchAutoSelectGroups(raw, params)",
+          "\"auto-select-groups\""
+        ],
+        "core/auto_select.go": [
+          "func handleSyncAutoSelectTargets("
+        ],
+        "core/action.go": [
+          "case syncAutoSelectTargetsMethod:"
+        ],
+        "core/constant.go": [
+          "syncAutoSelectTargetsMethod"
+        ],
+        "core/Clash.Meta/adapter/outboundgroup/groupbase.go": [
+          "allowedNames"
+        ],
+        "core/Clash.Meta/adapter/outboundgroup/patch_urltest.go": [
+          "func (u *URLTest) SetAllowedProxyNames("
+        ],
+        "lib/enum/enum.dart": [
+          "syncAutoSelectTargets,"
+        ],
+        "lib/models/generated/core.g.dart": [
+          "ActionMethod.syncAutoSelectTargets: 'syncAutoSelectTargets',"
+        ],
+        "lib/features/node_speed_test/auto_select_sync.dart": [
+          "class GroupAutoSelectSyncer"
+        ],
+        "lib/views/proxies/proxies.dart": [
+          "groupAutoSelectSyncer.schedule("
+        ],
+        "lib/state/global_params.dart": [
+          "'auto-select-groups': true,"
+        ],
+        "lib/views/proxies/delay_stability.dart": [
+          "speedWidget"
+        ]
+      }
     }
   ]
 }

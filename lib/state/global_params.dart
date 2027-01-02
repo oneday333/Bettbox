@@ -221,6 +221,7 @@ extension GlobalStateParams on GlobalState {
       'health-check-timeout': config.healthCheckTimeout,
       'test-interval': config.testInterval,
       'test-tolerance': config.testTolerance,
+      'auto-select-groups': true,
       'override-rules': overrideData.enable
           ? {'rules': overrideData.runningRule}
           : null,

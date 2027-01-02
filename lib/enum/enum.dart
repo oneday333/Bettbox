@@ -330,6 +330,7 @@ enum ActionMethod {
   getDelayHistoryUsage,
   clearDelayHistory,
   recordNodeSpeed,
+  syncAutoSelectTargets,
   clearDelayScope,
 
   ///Android,

@@ -179,6 +179,7 @@ const (
 	clearDelayHistoryMethod              Method = "clearDelayHistory"
 	clearDelayScopeMethod                Method = "clearDelayScope"
 	recordNodeSpeedMethod                Method = "recordNodeSpeed"
+	syncAutoSelectTargetsMethod          Method = "syncAutoSelectTargets"
 )
 
 type Method string
