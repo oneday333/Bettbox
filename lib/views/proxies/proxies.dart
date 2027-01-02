@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/common.dart';
 import 'package:bett_box/models/profile.dart';
@@ -64,6 +67,8 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           tooltip: appLocalizations.locate,
           icon: const AppIcon(Icons.adjust, weight: 1),
         ),
+      if (_isTab && CustomBuild.nodeSpeedTestEnabled)
+        const GroupAirportFilterAppBarButton(),
       if (hasCustom)
         IconButton(
           onPressed: _handleCustomOptions,
@@ -279,8 +284,40 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
   }
 
+  String? _lastAirportCatalogKey;
+
+  void _scheduleAirportCatalogLoad() {
+    if (!CustomBuild.nodeSpeedTestEnabled) return;
+    unawaited(groupAirportFilterStore.ensureInitialized());
+    final groups = ref.watch(groupsProvider);
+    if (groups.isEmpty) return;
+    final profile = ref.watch(currentProfileProvider);
+    final allProfiles = ref.watch(profilesProvider);
+    final providers = ref.watch(providersProvider);
+    final key = airportSpeedStore.signatureOf(
+      groups: groups,
+      profile: profile,
+      providers: providers,
+      allProfiles: allProfiles,
+    );
+    if (key == _lastAirportCatalogKey) return;
+    _lastAirportCatalogKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        groupAirportFilterStore.ensureCatalogLoaded(
+          groups: groups,
+          profile: profile,
+          allProfiles: allProfiles,
+          providers: providers,
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    _scheduleAirportCatalogLoad();
     final (proxiesType, autoStickyHeader) = ref.watch(
       proxiesStyleSettingProvider.select(
         (state) => (state.type, state.autoStickyHeader),

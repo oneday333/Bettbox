@@ -112,8 +112,15 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     final currentState = _keyMap[currentGroupName]?.currentState;
     final currentGroups = globalState.appController.getCurrentGroups();
     final group = currentGroups.getGroup(currentGroupName ?? '');
+    final raw = group?.all ?? currentState?.proxies ?? const <Proxy>[];
     await delayTest(
-      group?.all ?? currentState?.proxies ?? [],
+      currentGroupName == null
+          ? raw
+          : groupAirportFilterStore.filterProxies(
+              currentGroupName,
+              raw,
+              profileId: globalState.config.currentProfile?.id,
+            ),
       testUrl: group?.testUrl ?? currentState?.testUrl,
       groupName: currentGroupName,
     );
@@ -131,8 +138,15 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     final currentState = _keyMap[currentGroupName]?.currentState;
     final currentGroups = globalState.appController.getCurrentGroups();
     final group = currentGroups.getGroup(currentGroupName ?? '');
+    final raw = group?.all ?? currentState?.proxies ?? const <Proxy>[];
     await nodeSpeedTestCoordinator.testGroupSpeed(
-      group?.all ?? currentState?.proxies ?? [],
+      currentGroupName == null
+          ? raw
+          : groupAirportFilterStore.filterProxies(
+              currentGroupName,
+              raw,
+              profileId: globalState.config.currentProfile?.id,
+            ),
       groupName: currentGroupName,
     );
   }
@@ -548,63 +562,90 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     if (sortedProxies == null) {
       return const SizedBox.shrink();
     }
-    proxies = sortedProxies;
     testUrl = widget.group.testUrl;
-    if (!identical(_cachedProxies, sortedProxies)) {
-      _cachedProxies = sortedProxies;
-      _cachedIndexByKey = null;
-      _cachedKeys = _buildUniqueKeysIfNeeded(sortedProxies);
-    }
-    final baseBottom =
-        sortedProxies.isNotEmpty && sortedProxies.length % widget.columns == 0
-        ? 88.0
-        : 16.0;
-    final extra = isMobileView
-        ? getFloatingBottomBarReserveHeight(context)
-        : 0.0;
+    final pid = globalState.config.currentProfile?.id;
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: CommonScrollBar(
-        controller: _controller,
-        child: GridView.builder(
-          key: _getPageStorageKey(),
-          controller: _controller,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(250),
-          padding: EdgeInsets.only(
-            top: 8,
-            left: 16,
-            right: 16,
-            bottom: baseBottom + extra,
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        groupAirportFilterStore,
+        airportSpeedStore,
+      ]),
+      builder: (context, _) {
+        final displayed = groupAirportFilterStore.filterProxies(
+          widget.group.name,
+          sortedProxies,
+          profileId: pid,
+        );
+        proxies = displayed;
+        if (!identical(_cachedProxies, displayed)) {
+          _cachedProxies = displayed;
+          _cachedIndexByKey = null;
+          _cachedKeys = _buildUniqueKeysIfNeeded(displayed);
+        }
+        final baseBottom =
+            displayed.isNotEmpty && displayed.length % widget.columns == 0
+            ? 88.0
+            : 16.0;
+        final extra = isMobileView
+            ? getFloatingBottomBarReserveHeight(context)
+            : 0.0;
+        final showBanner = CustomBuild.nodeSpeedTestEnabled;
+
+        return Align(
+          alignment: Alignment.topCenter,
+          child: Column(
+            children: [
+              if (showBanner)
+                GroupAirportFilterBanner(
+                  groupName: widget.group.name,
+                  shownCount: displayed.length,
+                ),
+              Expanded(
+                child: CommonScrollBar(
+                  controller: _controller,
+                  child: GridView.builder(
+                    key: _getPageStorageKey(),
+                    controller: _controller,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(250),
+                    padding: EdgeInsets.only(
+                      top: 8,
+                      left: 16,
+                      right: 16,
+                      bottom: baseBottom + extra,
+                    ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: widget.columns,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: getItemHeight(widget.cardType),
+                    ),
+                    itemCount: displayed.length,
+                    addAutomaticKeepAlives: false,
+                    findChildIndexCallback: (key) {
+                      final map = _cachedIndexByKey ??= {
+                        for (var i = 0; i < displayed.length; i++)
+                          _keyOf(displayed, i): i,
+                      };
+                      return map[(key as ValueKey<String>).value];
+                    },
+                    itemBuilder: (_, index) {
+                      final proxy = displayed[index];
+                      return ProxyCard(
+                        key: ValueKey<String>(_keyOf(displayed, index)),
+                        testUrl: widget.group.testUrl,
+                        groupType: widget.group.type,
+                        type: widget.cardType,
+                        proxy: proxy,
+                        groupName: widget.group.name,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: widget.columns,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            mainAxisExtent: getItemHeight(widget.cardType),
-          ),
-          itemCount: sortedProxies.length,
-          addAutomaticKeepAlives: false,
-          findChildIndexCallback: (key) {
-            final map = _cachedIndexByKey ??= {
-              for (var i = 0; i < sortedProxies.length; i++)
-                _keyOf(sortedProxies, i): i,
-            };
-            return map[(key as ValueKey<String>).value];
-          },
-          itemBuilder: (_, index) {
-            final proxy = sortedProxies[index];
-            return ProxyCard(
-              key: ValueKey<String>(_keyOf(sortedProxies, index)),
-              testUrl: widget.group.testUrl,
-              groupType: widget.group.type,
-              type: widget.cardType,
-              proxy: proxy,
-              groupName: widget.group.name,
-            );
-          },
-        ),
-      ),
+        );
+      },
     );
   }
 }

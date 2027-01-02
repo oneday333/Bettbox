@@ -271,9 +271,14 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     final group = targetGroup;
     if (group == null) return;
 
+    final visibleProxies = groupAirportFilterStore.filterProxies(
+      group.name,
+      group.all,
+      profileId: globalState.config.currentProfile?.id,
+    );
     final proxyIndex = selectedName.isEmpty
         ? -1
-        : group.all.indexWhere((p) => p.name == selectedName);
+        : visibleProxies.indexWhere((p) => p.name == selectedName);
     if (proxyIndex >= 0) {
       final rowIndex = proxyIndex ~/ widget.columns;
       if (autoStickyHeader) {
@@ -353,7 +358,13 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
   int _nodeCountOf(Group group) =>
       group.name == kAirportSpeedTestGroupName
           ? airportSpeedStore.selectedProxies.length
-          : group.all.length;
+          : groupAirportFilterStore
+              .filterProxies(
+                group.name,
+                group.all,
+                profileId: globalState.config.currentProfile?.id,
+              )
+              .length;
 
   Widget _buildGroupSliver(
     Group group,
@@ -370,12 +381,14 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       );
     }
     final isExpand = widget.currentUnfoldSet.contains(group.name);
+    final pid = globalState.config.currentProfile?.id;
     final cacheKey = (
       isExpand,
       group.name == _expandingGroup,
       headerHeight,
       itemHeight,
       autoStickyHeader,
+      groupAirportFilterStore.filterSignatureOf(group.name, profileId: pid),
     );
     final cached = _sliverCache[group.name];
     if (cached != null &&
@@ -383,7 +396,13 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
         cached.$2 == cacheKey) {
       return cached.$3;
     }
-    final sortedProxies = isExpand ? group.all : const <Proxy>[];
+    final sortedProxies = isExpand
+        ? groupAirportFilterStore.filterProxies(
+            group.name,
+            group.all,
+            profileId: pid,
+          )
+        : const <Proxy>[];
     final isTranslucent = WallpaperScope.translucencyOf(context) != null;
     final rowCount = (sortedProxies.length / widget.columns).ceil();
 
@@ -519,26 +538,36 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     return ScrollEdgeRise(
       builder: (context, rise) {
         _rise = rise;
-        return CommonScrollBar(
-          controller: _scrollController,
-          child: CustomScrollView(
-            key: const PageStorageKey<String>('proxies_list'),
-            controller: _scrollController,
-            clipBehavior: Clip.hardEdge,
-            slivers: [
-              SliverToBoxAdapter(child: SizedBox(height: 16 + rise)),
-              for (final group in widget.groups)
-                _buildGroupSliver(
-                  group,
-                  headerHeight,
-                  itemHeight,
-                  autoStickyHeader,
-                ),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: _bottomPadding(isMobileView)),
+        return AnimatedBuilder(
+          animation: Listenable.merge([
+            groupAirportFilterStore,
+            airportSpeedStore,
+          ]),
+          builder: (context, _) {
+            return CommonScrollBar(
+              controller: _scrollController,
+              child: CustomScrollView(
+                key: const PageStorageKey<String>('proxies_list'),
+                controller: _scrollController,
+                clipBehavior: Clip.hardEdge,
+                slivers: [
+                  SliverToBoxAdapter(child: SizedBox(height: 16 + rise)),
+                  for (final group in widget.groups)
+                    _buildGroupSliver(
+                      group,
+                      headerHeight,
+                      itemHeight,
+                      autoStickyHeader,
+                    ),
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      bottom: _bottomPadding(isMobileView),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -600,6 +629,12 @@ class _GroupHeader extends ConsumerWidget {
 
     final textTheme = context.textTheme;
     final labelLightStyle = textTheme.labelMedium?.toLight;
+    final filterLabels = CustomBuild.nodeSpeedTestEnabled
+        ? groupAirportFilterStore.selectedLabels(
+            group.name,
+            profileId: globalState.config.currentProfile?.id,
+          )
+        : const <String>[];
 
     return CommonCard(
       radius: 22.0,
@@ -627,6 +662,20 @@ class _GroupHeader extends ConsumerWidget {
                   Row(
                     children: [
                       Text(group.type.name, style: labelLightStyle),
+                      if (filterLabels.isNotEmpty) ...[
+                        Text('  •  ', style: labelLightStyle),
+                        Flexible(
+                          child: Text(
+                            filterLabels.join('/'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: labelLightStyle?.copyWith(
+                              color: primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                       if (selectedProxyName.isNotEmpty) ...[
                         Text('  •  ', style: labelLightStyle),
                         if (selectedProxyIcon.isNotEmpty) ...[
@@ -706,6 +755,9 @@ class _GroupHeader extends ConsumerWidget {
                   const SizedBox(width: 3),
                 ],
               ),
+            if (CustomBuild.nodeSpeedTestEnabled)
+              GroupAirportFilterIconButton(groupName: group.name),
+            const SizedBox(width: 2),
             PressScale(
               child: SizedBox.square(
                 dimension: 36,
@@ -761,8 +813,13 @@ class _GroupHeader extends ConsumerWidget {
     }
     final currentGroups = globalState.appController.getCurrentGroups();
     final targetGroup = currentGroups.getGroup(group.name) ?? group;
+    final pid = globalState.config.currentProfile?.id;
     await delayTest(
-      targetGroup.all,
+      groupAirportFilterStore.filterProxies(
+        group.name,
+        targetGroup.all,
+        profileId: pid,
+      ),
       testUrl: targetGroup.testUrl,
       groupName: targetGroup.name,
     );
@@ -778,8 +835,13 @@ class _GroupHeader extends ConsumerWidget {
     }
     final currentGroups = globalState.appController.getCurrentGroups();
     final targetGroup = currentGroups.getGroup(group.name) ?? group;
+    final pid = globalState.config.currentProfile?.id;
     await nodeSpeedTestCoordinator.testGroupSpeed(
-      targetGroup.all,
+      groupAirportFilterStore.filterProxies(
+        group.name,
+        targetGroup.all,
+        profileId: pid,
+      ),
       groupName: targetGroup.name,
     );
   }

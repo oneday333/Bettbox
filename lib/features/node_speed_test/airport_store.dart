@@ -235,6 +235,9 @@ class AirportSpeedStore extends ChangeNotifier {
         '${groups.length}:$leafCount';
   }
 
+  Future<void>? _inFlightLoad;
+  String? _inFlightSignature;
+
   Future<void> load({
     required List<Group> groups,
     required Profile? profile,
@@ -243,6 +246,52 @@ class AirportSpeedStore extends ChangeNotifier {
     required Future<List<String>> Function(String providerName)
     loadProviderNodes,
     bool force = false,
+  }) {
+    final signature = signatureOf(
+      groups: groups,
+      profile: profile,
+      providers: providers,
+      allProfiles: allProfiles,
+    );
+    if (!force &&
+        _inFlightLoad != null &&
+        _inFlightSignature == signature) {
+      return _inFlightLoad!;
+    }
+    if (!force && _lastSignature == signature && _lastGroups != null) {
+      return Future<void>.value();
+    }
+    _lastSignature = signature;
+    final serial = ++_loadSerial;
+    loading = true;
+    notifyListeners();
+    late final Future<void> tracked;
+    tracked = _runLoad(
+      serial: serial,
+      groups: groups,
+      profile: profile,
+      allProfiles: allProfiles,
+      providers: providers,
+      loadProviderNodes: loadProviderNodes,
+    ).whenComplete(() {
+      if (identical(_inFlightLoad, tracked)) {
+        _inFlightLoad = null;
+        _inFlightSignature = null;
+      }
+    });
+    _inFlightLoad = tracked;
+    _inFlightSignature = signature;
+    return tracked;
+  }
+
+  Future<void> _runLoad({
+    required int serial,
+    required List<Group> groups,
+    required Profile? profile,
+    required List<Profile> allProfiles,
+    required List<ExternalProvider> providers,
+    required Future<List<String>> Function(String providerName)
+    loadProviderNodes,
   }) async {
     final profileLabels = <String, String>{
       for (final item in allProfiles)
@@ -250,18 +299,6 @@ class AirportSpeedStore extends ChangeNotifier {
             ? item.label!.trim()
             : item.id,
     };
-    final signature = signatureOf(
-      groups: groups,
-      profile: profile,
-      providers: providers,
-      allProfiles: allProfiles,
-    );
-    if (!force && loading && signature == _lastSignature) return;
-    if (!force && _lastSignature == signature && _lastGroups != null) return;
-    _lastSignature = signature;
-    final serial = ++_loadSerial;
-    loading = true;
-    notifyListeners();
     try {
       var next = profile?.bundle?.members.isNotEmpty == true
           ? buildBundleAirportOptions(
