@@ -18,9 +18,8 @@ bool get _isZh => Intl.getCurrentLocale().startsWith('zh');
 String airportAutoTestHint() =>
     _isZh ? '选择机场后自动测速 3 秒并按速度排序' : 'Select an airport to test for 3s and sort';
 
-String airportBatchActionText(bool running) => running
-    ? (_isZh ? '取消测速' : 'Cancel')
-    : (_isZh ? '测本机场' : 'Test airport');
+String airportBatchActionText(bool running) =>
+    running ? (_isZh ? '取消测速' : 'Cancel') : (_isZh ? '测本机场' : 'Test airport');
 
 class AirportSelectorBar extends ConsumerStatefulWidget {
   const AirportSelectorBar({super.key, this.horizontalMargin = 16});
@@ -28,8 +27,7 @@ class AirportSelectorBar extends ConsumerStatefulWidget {
   final double horizontalMargin;
 
   @override
-  ConsumerState<AirportSelectorBar> createState() =>
-      _AirportSelectorBarState();
+  ConsumerState<AirportSelectorBar> createState() => _AirportSelectorBarState();
 }
 
 class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
@@ -51,13 +49,15 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
     _lastLoadKey = key;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(airportSpeedStore.load(
-        groups: groups,
-        profile: profile,
-        allProfiles: allProfiles,
-        providers: providers,
-        loadProviderNodes: clashCore.getProviderProxies,
-      ));
+      unawaited(
+        airportSpeedStore.load(
+          groups: groups,
+          profile: profile,
+          allProfiles: allProfiles,
+          providers: providers,
+          loadProviderNodes: clashCore.getProviderProxies,
+        ),
+      );
     });
   }
 
@@ -77,11 +77,13 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
     }
     final proxies = airportSpeedStore.selectedProxies;
     if (proxies.isEmpty) return;
-    unawaited(nodeSpeedTestCoordinator.testGroupSpeed(
-      proxies,
-      groupName: kAirportSpeedTestGroupName,
-      interrupt: true,
-    ));
+    unawaited(
+      nodeSpeedTestCoordinator.testGroupSpeed(
+        proxies,
+        groupName: kAirportSpeedTestGroupName,
+        interrupt: true,
+      ),
+    );
   }
 
   @override
@@ -109,8 +111,9 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
       builder: (context, _) {
         final store = airportSpeedStore;
         final selected = store.selected;
-        final groupTesting = nodeSpeedTestCoordinator
-            .isTestingGroup(kAirportSpeedTestGroupName);
+        final groupTesting = nodeSpeedTestCoordinator.isTestingGroup(
+          kAirportSpeedTestGroupName,
+        );
         final anyBatchRunning = nodeSpeedTestCoordinator.isBatchRunning;
         final csColor = cs.primary;
 
@@ -127,9 +130,7 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
                 scheme.surfaceContainerLow.withValues(alpha: 0.72),
               ],
             ),
-            border: Border.all(
-              color: csColor.withValues(alpha: 0.16),
-            ),
+            border: Border.all(color: csColor.withValues(alpha: 0.16)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,9 +198,7 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     icon: Icon(
-                      groupTesting
-                          ? Icons.close_rounded
-                          : Icons.speed_rounded,
+                      groupTesting ? Icons.close_rounded : Icons.speed_rounded,
                       size: 16,
                     ),
                     label: Text(
@@ -241,11 +240,11 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
               Text(
                 anyBatchRunning && groupTesting
                     ? '${selected?.label ?? ''}  ·  '
-                        '${nodeSpeedTestCoordinator.doneCount}/'
-                        '${nodeSpeedTestCoordinator.totalCount}  ·  '
-                        '(${nodeSpeedTestDurationSeconds}s/node)'
+                          '${nodeSpeedTestCoordinator.doneCount}/'
+                          '${nodeSpeedTestCoordinator.totalCount}  ·  '
+                          '(${nodeSpeedTestDurationSeconds}s/node)'
                     : '${selected?.count ?? 0} ${_isZh ? '个节点' : 'nodes'}  ·  '
-                        '3s  ·  ${_isZh ? '点卡片单测' : 'Tap card to test'}',
+                          '3s  ·  ${_isZh ? '点卡片单测' : 'Tap card to test'}',
                 style: textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -376,7 +375,8 @@ class _AirportNodesSliverState extends State<AirportNodesSliver> {
       builder: (context, _) {
         final store = airportSpeedStore;
         final proxies = store.selectedProxies;
-        final key = '${store.selectedId}|${store.sortBySpeed}|'
+        final key =
+            '${store.selectedId}|${store.sortBySpeed}|'
             '${nodeSpeedTestCoordinator.doneCount}|'
             '${nodeSpeedTestCoordinator.isRunning}|'
             '${proxies.length}|${identityHashCode(proxies)}';
@@ -404,9 +404,7 @@ class _AirportNodesSliverState extends State<AirportNodesSliver> {
           );
         }
         return SliverPadding(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.horizontalPadding,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
           sliver: SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: widget.columns < 1 ? 1 : widget.columns,
@@ -452,20 +450,15 @@ class AirportSpeedTestPanel extends ConsumerWidget {
         : 32.0;
     return Align(
       alignment: Alignment.topCenter,
-          child: CommonScrollBar(
+      child: CommonScrollBar(
         controller: null,
         child: CustomScrollView(
           scrollCacheExtent: const ScrollCacheExtent.pixels(250),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 8)),
-            SliverToBoxAdapter(
-              child: AirportSelectorBar(),
-            ),
+            SliverToBoxAdapter(child: AirportSelectorBar()),
             const SliverToBoxAdapter(child: SizedBox(height: 10)),
-            AirportNodesSliver(
-              columns: columns,
-              cardType: cardType,
-            ),
+            AirportNodesSliver(columns: columns, cardType: cardType),
             SliverToBoxAdapter(child: SizedBox(height: baseBottom)),
           ],
         ),

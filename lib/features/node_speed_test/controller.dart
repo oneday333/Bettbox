@@ -28,6 +28,7 @@ class NodeSpeedTestController extends ChangeNotifier {
   final SpeedTestTaskManager tasks;
   final Map<String, NodeSpeedTestValue> _values = {};
   SpeedTestTask? _task;
+  SpeedTestTask? _leasedTask;
   String? _groupName;
   int _switchSerial = 0;
   int doneCount = 0;
@@ -42,7 +43,7 @@ class NodeSpeedTestController extends ChangeNotifier {
 
   Future<void> cancel() async {
     _switchSerial++;
-    final task = _task;
+    final task = _task ?? _leasedTask;
     if (task != null) await task.cancel();
   }
 
@@ -58,7 +59,7 @@ class NodeSpeedTestController extends ChangeNotifier {
     required bool interrupt,
     required int serial,
   }) async {
-    final running = _task;
+    final running = _leasedTask;
     if (running != null) {
       if (!interrupt) {
         backend.showBusy();
@@ -70,14 +71,21 @@ class NodeSpeedTestController extends ChangeNotifier {
       while (DateTime.now().isBefore(deadline)) {
         if (serial != _switchSerial) return null;
         final next = tasks.tryAcquire(kind);
-        if (next != null) return next;
+        if (next != null) {
+          _leasedTask = next;
+          return next;
+        }
         await Future<void>.delayed(const Duration(milliseconds: 40));
       }
       if (serial == _switchSerial) backend.showBusy();
       return null;
     }
     final task = tasks.tryAcquire(kind);
-    if (task == null) backend.showBusy();
+    if (task == null) {
+      backend.showBusy();
+    } else {
+      _leasedTask = task;
+    }
     return task;
   }
 
@@ -200,6 +208,9 @@ class NodeSpeedTestController extends ChangeNotifier {
       if (identical(_task, task)) {
         _task = null;
         _groupName = null;
+      }
+      if (identical(_leasedTask, task)) {
+        _leasedTask = null;
       }
       backend.resultsChanged();
       notifyListeners();
