@@ -115,6 +115,21 @@
           "'https://raw.githubusercontent.com/appshubcc/bett-rules/release/$name'"
         ]
       }
+    },
+    {
+      "id": "android-clean-splash-and-vela-icons",
+      "feature": "No splash text/exit animation and 03 rocket adaptive icons",
+      "files": {
+        "android/app/src/main/kotlin/com/appshub/bettbox/MainActivity.kt": [
+          "setOnExitAnimationListener"
+        ],
+        "android/app/src/main/res/values/styles.xml": [
+          "@drawable/splash_blank"
+        ],
+        "android/app/src/main/res/values-night/styles.xml": [
+          "@drawable/splash_blank"
+        ]
+      }
     }
   ]
 }

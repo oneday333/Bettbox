@@ -44,11 +44,18 @@ class MainActivity : FlutterActivity() {
         if (isTvDevice(this) || isEngineCached) {
             setTheme(R.style.NormalTheme)
         } else {
-            installSplashScreen()
+            installSplashScreenNoAnim()
         }
         super.onCreate(savedInstanceState)
         enableHighRefreshRate()
         HomeWidgets.handleIntent(intent)
+    }
+
+    private fun installSplashScreenNoAnim() {
+        val splash = installSplashScreen()
+        splash.setOnExitAnimationListener { provider ->
+            provider.remove()
+        }
     }
 
     private fun enableHighRefreshRate() {
