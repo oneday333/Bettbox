@@ -1393,6 +1393,32 @@ class _DelayHealthRow extends StatelessWidget {
               ),
             ),
     );
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final speedWidget = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          stats.speedMeasured
+              ? '↓${formatNodeSpeedBps(stats.speedBps)}'
+              : (isZh ? '未测速' : 'Untested'),
+          style: textTheme.labelMedium?.copyWith(
+            fontWeight: stats.speedMeasured ? FontWeight.w700 : FontWeight.w400,
+            color: stats.speedMeasured
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          stats.speedMeasured ? (isZh ? '手动网速' : 'Manual') : '',
+          style: textTheme.labelSmall?.copyWith(
+            fontSize: 10,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
     final Widget content;
     if (rank == null) {
       content = Row(
@@ -1412,6 +1438,8 @@ class _DelayHealthRow extends StatelessWidget {
             ),
             style: mutedStyle,
           ),
+          const SizedBox(width: 10),
+          speedWidget,
         ],
       );
     } else {
@@ -1443,6 +1471,8 @@ class _DelayHealthRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
+          speedWidget,
+          const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

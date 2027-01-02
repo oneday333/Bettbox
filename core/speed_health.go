@@ -43,7 +43,7 @@ func speedThroughputScore(bps float64) float64 {
 }
 
 func applySpeedHealth(stats delayStats, proxyName string) delayStats {
-	if stats.Score < 0 || proxyName == "" {
+	if proxyName == "" {
 		return stats
 	}
 	nodeSpeedBps.RLock()
@@ -54,6 +54,9 @@ func applySpeedHealth(stats delayStats, proxyName string) delayStats {
 	}
 	stats.SpeedMeasured = true
 	stats.SpeedBps = bps
+	if stats.Score < 0 {
+		return stats
+	}
 	composite := (1-speedHealthWeight)*float64(stats.Score) + speedHealthWeight*speedThroughputScore(bps)
 	stats.Score = int(math.Max(0, math.Min(100, math.Round(composite))))
 	return stats

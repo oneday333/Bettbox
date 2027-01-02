@@ -84,7 +84,8 @@
         ],
         "lib/views/proxies/delay_stability.dart": [
           "show formatNodeSpeedBps;",
-          "stats.speedMeasured"
+          "stats.speedMeasured",
+          "formatNodeSpeedBps(stats.speedBps)"
         ]
       }
     },
