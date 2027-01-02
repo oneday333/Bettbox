@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:bett_box/models/speed_test.dart';
 import 'package:bett_box/services/speed_test_tasks.dart';
 import 'package:flutter/foundation.dart';
+
 import 'models.dart';
 
 abstract class NodeSpeedTestBackend {
   bool get isCoreRunning;
   Future<bool> confirmMobileData();
   Future<SpeedTestSettings> loadSettings();
-  Future<SpeedTestState?> download(SpeedTestTask task, String proxy,
-      SpeedTestSettings settings, void Function(double) onProgress);
+  Future<SpeedTestState?> download(
+    SpeedTestTask task,
+    String proxy,
+    SpeedTestSettings settings,
+    void Function(double) onProgress,
+  );
   void showBusy();
   void showCoreRequired();
   void showFailure();
@@ -98,9 +103,10 @@ class NodeSpeedTestController extends ChangeNotifier {
     doneCount = 0;
     final aliases = <String, Set<String>>{};
     for (final target in targets) {
-      aliases
-          .putIfAbsent(target.proxyName, () => <String>{})
-          .addAll([target.cardName, target.proxyName]);
+      aliases.putIfAbsent(target.proxyName, () => <String>{}).addAll([
+        target.cardName,
+        target.proxyName,
+      ]);
     }
     totalCount = aliases.length;
     final previous = Map<String, NodeSpeedTestValue>.from(_values);
@@ -115,8 +121,10 @@ class NodeSpeedTestController extends ChangeNotifier {
       if (beforeDownload != null && aliases.length == 1) {
         final only = aliases.entries.first;
         touched.addAll(only.value);
-        _set(only.value,
-            const NodeSpeedTestValue(status: NodeSpeedTestStatus.testing));
+        _set(
+          only.value,
+          const NodeSpeedTestValue(status: NodeSpeedTestStatus.testing),
+        );
       }
       if (beforeDownload != null) {
         await Future.any<void>([beforeDownload(), task.whenCancelled]);
@@ -126,8 +134,9 @@ class NodeSpeedTestController extends ChangeNotifier {
           !backend.isCoreRunning) {
         return;
       }
-      final settings = (await backend.loadSettings()).normalized
-          .copyWith(duration: nodeSpeedTestDurationSeconds);
+      final settings = (await backend.loadSettings()).normalized.copyWith(
+        duration: nodeSpeedTestDurationSeconds,
+      );
       for (final entry in aliases.entries) {
         if (task.isCancelled ||
             serial != _switchSerial ||
@@ -135,20 +144,27 @@ class NodeSpeedTestController extends ChangeNotifier {
           break;
         }
         touched.addAll(entry.value);
-        _set(entry.value,
-            const NodeSpeedTestValue(status: NodeSpeedTestStatus.testing));
+        _set(
+          entry.value,
+          const NodeSpeedTestValue(status: NodeSpeedTestStatus.testing),
+        );
         try {
-          final result = await backend.download(task, entry.key, settings, (bps) {
+          final result = await backend.download(task, entry.key, settings, (
+            bps,
+          ) {
             if (!task.isCancelled && serial == _switchSerial) {
               _set(
                 entry.value,
                 NodeSpeedTestValue(
-                    status: NodeSpeedTestStatus.testing, bps: bps),
+                  status: NodeSpeedTestStatus.testing,
+                  bps: bps,
+                ),
               );
             }
           });
           if (task.isCancelled || serial != _switchSerial) break;
-          final valid = result != null &&
+          final valid =
+              result != null &&
               result.error.isEmpty &&
               !result.direct &&
               result.download.isFinite &&
@@ -164,8 +180,10 @@ class NodeSpeedTestController extends ChangeNotifier {
           );
         } catch (_) {
           if (!task.isCancelled && serial == _switchSerial) {
-            _set(entry.value,
-                const NodeSpeedTestValue(status: NodeSpeedTestStatus.error));
+            _set(
+              entry.value,
+              const NodeSpeedTestValue(status: NodeSpeedTestStatus.error),
+            );
           }
         }
         doneCount++;

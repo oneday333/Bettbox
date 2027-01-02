@@ -8,54 +8,64 @@ import 'package:flutter_test/flutter_test.dart';
 Group _group(String name, List<Proxy> all) =>
     Group(type: GroupType.Selector, name: name, all: all);
 
-Proxy _p(String name, {String type = 'VLESS'}) =>
-    Proxy(name: name, type: type);
+Proxy _p(String name, {String type = 'VLESS'}) => Proxy(name: name, type: type);
 
-ExternalProvider _provider(String name, {String type = 'Proxy', int count = 2}) =>
-    ExternalProvider(
-      name: name,
-      type: type,
-      count: count,
-      vehicleType: 'HTTP',
-      updateAt: DateTime.utc(2027, 1, 1),
-    );
+ExternalProvider _provider(
+  String name, {
+  String type = 'Proxy',
+  int count = 2,
+}) => ExternalProvider(
+  name: name,
+  type: type,
+  count: count,
+  vehicleType: 'HTTP',
+  updateAt: DateTime.utc(2027, 1, 1),
+);
 
 void main() {
-  test('bundle prefix matching collects airport nodes and filters special entries', () {
-    final groups = [
-      _group('手动选择', [
-        _p('[ 香港机场 ] - HK-01'),
-        _p('[香港机场] - HK-02'),
-        _p('[ 日本机场 ] - JP-01'),
-        _p('REJECT'),
-        _p('手动选择', type: 'Selector'),
-        _p('[ 香港机场 ] - REMATCH', type: 'REMATCH'),
-      ]),
-    ];
-    final options = buildBundleAirportOptions(
-      groups: groups,
-      members: const [
-        BundleMember(id: 'm1', prefix: '香港机场'),
-        BundleMember(id: 'm2', prefix: '日本机场'),
-        BundleMember(id: 'm3', prefix: '空机场'),
-      ],
-      profileLabels: const {'m1': '我的香港机场'},
-    );
-    expect(options, hasLength(2));
-    expect(options.first.id, 'bundle:m1');
-    expect(options.first.label, '我的香港机场');
-    expect(
-      options.first.proxies.map((e) => e.name).toList(),
-      containsAll(<String>['[ 香港机场 ] - HK-01', '[香港机场] - HK-02']),
-    );
-    expect(options.first.count, 2);
-    expect(options[1].label, '日本机场');
-    expect(options[1].count, 1);
-  });
+  test(
+    'bundle prefix matching collects airport nodes and filters special entries',
+    () {
+      final groups = [
+        _group('手动选择', [
+          _p('[ 香港机场 ] - HK-01'),
+          _p('[香港机场] - HK-02'),
+          _p('[ 日本机场 ] - JP-01'),
+          _p('REJECT'),
+          _p('手动选择', type: 'Selector'),
+          _p('[ 香港机场 ] - REMATCH', type: 'REMATCH'),
+        ]),
+      ];
+      final options = buildBundleAirportOptions(
+        groups: groups,
+        members: const [
+          BundleMember(id: 'm1', prefix: '香港机场'),
+          BundleMember(id: 'm2', prefix: '日本机场'),
+          BundleMember(id: 'm3', prefix: '空机场'),
+        ],
+        profileLabels: const {'m1': '我的香港机场'},
+      );
+      expect(options, hasLength(2));
+      expect(options.first.id, 'bundle:m1');
+      expect(options.first.label, '我的香港机场');
+      expect(
+        options.first.proxies.map((e) => e.name).toList(),
+        containsAll(<String>['[ 香港机场 ] - HK-01', '[香港机场] - HK-02']),
+      );
+      expect(options.first.count, 2);
+      expect(options[1].label, '日本机场');
+      expect(options[1].count, 1);
+    },
+  );
 
   test('same airport label merges and deduplicates proxies', () {
     final groups = [
-      _group('G', [_p('[ A ] - 1'), _p('[ A ] - 2'), _p('shared'), _p('shared')]),
+      _group('G', [
+        _p('[ A ] - 1'),
+        _p('[ A ] - 2'),
+        _p('shared'),
+        _p('shared'),
+      ]),
     ];
     final options = buildBundleAirportOptions(
       groups: groups,
@@ -70,25 +80,28 @@ void main() {
     expect(options.single.count, 2);
   });
 
-  test('provider options map existing proxies and keep fallback for unseen nodes', () {
-    final groups = [
-      _group('G', [_p('HK 01', type: 'Trojan'), _p('HK 02', type: 'SS')]),
-    ];
-    final options = buildProviderAirportOptions(
-      groups: groups,
-      providerOrder: const ['机场P1', '机场P2', '空Provider'],
-      providerNodes: const {
-        '机场P1': ['HK 01', 'HK-ONLY-PROVIDER', 'REJECT'],
-        '机场P2': ['HK 02'],
-        '空Provider': [],
-      },
-    );
-    expect(options, hasLength(2));
-    expect(options[0].label, '机场P1');
-    expect(options[0].count, 2);
-    expect(options[0].proxies[0].type, 'Trojan');
-    expect(options[1].proxies.single.name, 'HK 02');
-  });
+  test(
+    'provider options map existing proxies and keep fallback for unseen nodes',
+    () {
+      final groups = [
+        _group('G', [_p('HK 01', type: 'Trojan'), _p('HK 02', type: 'SS')]),
+      ];
+      final options = buildProviderAirportOptions(
+        groups: groups,
+        providerOrder: const ['机场P1', '机场P2', '空Provider'],
+        providerNodes: const {
+          '机场P1': ['HK 01', 'HK-ONLY-PROVIDER', 'REJECT'],
+          '机场P2': ['HK 02'],
+          '空Provider': [],
+        },
+      );
+      expect(options, hasLength(2));
+      expect(options[0].label, '机场P1');
+      expect(options[0].count, 2);
+      expect(options[0].proxies[0].type, 'Trojan');
+      expect(options[1].proxies.single.name, 'HK 02');
+    },
+  );
 
   test('fallback option excludes group names and special nodes', () {
     final groups = [
@@ -108,41 +121,49 @@ void main() {
     );
   });
 
-  test('store load uses bundle match first and selects first airport by default', () async {
-    final groups = [
-      _group('手动选择', [_p('[ Air1 ] - 1'), _p('[ Air2 ] - 1')]),
-    ];
-    final profile = Profile(
-      id: 'p1',
-      label: 'Bundle',
-      autoUpdateDuration: const Duration(days: 1),
-      bundle: const ProfileBundle(
-        members: [BundleMember(id: 'm1', prefix: 'Air1'), BundleMember(id: 'm2', prefix: 'Air2')],
-      ),
-    );
-    final store = AirportSpeedStore();
-    var providerQueries = 0;
-    await store.load(
-      groups: groups,
-      profile: profile,
-      allProfiles: [profile],
-      providers: [_provider('prov1')],
-      loadProviderNodes: (name) async {
-        providerQueries++;
-        return ['should not be used'];
-      },
-    );
-    expect(providerQueries, 0);
-    expect(store.options, hasLength(2));
-    expect(store.selectedId, store.options.first.id);
-    expect(store.selectedProxies.single.name, '[ Air1 ] - 1');
-    expect(store.sortBySpeed, isTrue);
-    store.toggleSortBySpeed();
-    expect(store.sortBySpeed, isFalse);
-  });
+  test(
+    'store load uses bundle match first and selects first airport by default',
+    () async {
+      final groups = [
+        _group('手动选择', [_p('[ Air1 ] - 1'), _p('[ Air2 ] - 1')]),
+      ];
+      final profile = Profile(
+        id: 'p1',
+        label: 'Bundle',
+        autoUpdateDuration: const Duration(days: 1),
+        bundle: const ProfileBundle(
+          members: [
+            BundleMember(id: 'm1', prefix: 'Air1'),
+            BundleMember(id: 'm2', prefix: 'Air2'),
+          ],
+        ),
+      );
+      final store = AirportSpeedStore();
+      var providerQueries = 0;
+      await store.load(
+        groups: groups,
+        profile: profile,
+        allProfiles: [profile],
+        providers: [_provider('prov1')],
+        loadProviderNodes: (name) async {
+          providerQueries++;
+          return ['should not be used'];
+        },
+      );
+      expect(providerQueries, 0);
+      expect(store.options, hasLength(2));
+      expect(store.selectedId, store.options.first.id);
+      expect(store.selectedProxies.single.name, '[ Air1 ] - 1');
+      expect(store.sortBySpeed, isTrue);
+      store.toggleSortBySpeed();
+      expect(store.sortBySpeed, isFalse);
+    },
+  );
 
   test('store load falls back to proxy providers when not bundle', () async {
-    final groups = [_group('手动选择', [_p('nodeA'), _p('nodeB')])];
+    final groups = [
+      _group('手动选择', [_p('nodeA'), _p('nodeB')]),
+    ];
     final profile = Profile(
       id: 'p2',
       label: 'Single',
@@ -153,8 +174,12 @@ void main() {
       groups: groups,
       profile: profile,
       allProfiles: [profile],
-      providers: [_provider('机场X'), _provider('规则集', type: 'Rule')],
-      loadProviderNodes: (name) async => name == '机场X' ? ['nodeA'] : const ['ignored'],
+      providers: [
+        _provider('机场X'),
+        _provider('规则集', type: 'Rule'),
+      ],
+      loadProviderNodes: (name) async =>
+          name == '机场X' ? ['nodeA'] : const ['ignored'],
     );
     expect(store.options, hasLength(1));
     expect(store.options.single.label, '机场X');

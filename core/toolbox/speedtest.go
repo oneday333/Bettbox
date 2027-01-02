@@ -106,8 +106,8 @@ func getSpeedUploadPayload() []byte {
 }
 
 type SpeedTestParams struct {
-    TaskID string `json:"task-id"`
-    DownloadOnly bool `json:"download-only"`
+	TaskID       string              `json:"task-id"`
+	DownloadOnly bool                `json:"download-only"`
 	Provider     string              `json:"provider"`
 	Lang         string              `json:"lang"`
 	Proxy        string              `json:"proxy"`
@@ -134,7 +134,7 @@ type SpeedTestServer struct {
 }
 
 type SpeedTestState struct {
-    TaskID string `json:"task-id"`
+	TaskID          string             `json:"task-id"`
 	Provider        string             `json:"provider"`
 	Protocol        string             `json:"protocol"`
 	Fallback        bool               `json:"fallback"`
@@ -218,20 +218,20 @@ func HandleStartSpeedTest(paramsString string) string {
 	params := SpeedTestParams{}
 	_ = json.Unmarshal([]byte(paramsString), &params)
 	ctx, finish, available := beginNativeSpeedTest(params.TaskID)
-    if !available {
-        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
-        return string(data)
-    }
+	if !available {
+		data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
+		return string(data)
+	}
 	defer func() {
 		finish()
 		releaseToolMemory()
 	}()
 
 	direct := !coreRunning()
-    if direct && params.DownloadOnly {
-        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "unavailable", Direct: true})
-        return string(data)
-    }
+	if direct && params.DownloadOnly {
+		data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "unavailable", Direct: true})
+		return string(data)
+	}
 	tester := newSpeedTester(params, direct)
 	tester.run(ctx, func(state SpeedTestState) {
 		notify(MessageSpeedTest, state)
@@ -245,10 +245,10 @@ func HandleProbeSpeedTest(paramsString string) string {
 	_ = json.Unmarshal([]byte(paramsString), &params)
 	direct := !coreRunning()
 	ctx, finish, available := beginNativeSpeedTest(params.TaskID)
-    if !available {
-        data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
-        return string(data)
-    }
+	if !available {
+		data, _ := json.Marshal(SpeedTestState{TaskID: params.TaskID, Error: "busy"})
+		return string(data)
+	}
 	defer finish()
 	tester := newSpeedTester(params, direct)
 	tester.probeOnly(ctx)
@@ -305,7 +305,7 @@ func newSpeedTester(params SpeedTestParams, direct bool) *speedTester {
 		params: params,
 		direct: direct,
 		state: SpeedTestState{
-            TaskID: params.TaskID,
+			TaskID:   params.TaskID,
 			Provider: params.Provider,
 			Protocol: speedTestProtocolTCP,
 			Streams:  params.Streams,
@@ -599,13 +599,13 @@ func (t *speedTester) fetchExitIP(ctx context.Context, target *speedTestTarget) 
 
 func (t *speedTester) execute(ctx context.Context) error {
 	prepareCtx := ctx
-    prepareCancel := func() {}
-    if t.params.DownloadOnly {
-        prepareCtx, prepareCancel = context.WithTimeout(ctx, 20*time.Second)
-    }
-    defer prepareCancel()
-    target, err := t.resolveTarget(prepareCtx)
-    if err != nil {
+	prepareCancel := func() {}
+	if t.params.DownloadOnly {
+		prepareCtx, prepareCancel = context.WithTimeout(ctx, 20*time.Second)
+	}
+	defer prepareCancel()
+	target, err := t.resolveTarget(prepareCtx)
+	if err != nil {
 		return err
 	}
 
@@ -626,27 +626,29 @@ func (t *speedTester) execute(ctx context.Context) error {
 	}
 
 	if !t.params.DownloadOnly {
-t.setPhase(speedTestPhaseLatency)
-	samples := t.measureLatency(ctx, target, speedTestLatencyCount, func(done int) {
-		t.update(func(state *SpeedTestState) {
-			state.Progress = float64(done) / speedTestLatencyCount
+		t.setPhase(speedTestPhaseLatency)
+		samples := t.measureLatency(ctx, target, speedTestLatencyCount, func(done int) {
+			t.update(func(state *SpeedTestState) {
+				state.Progress = float64(done) / speedTestLatencyCount
+			})
 		})
-	})
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	if len(samples) == 0 {
-		return errSpeedTestBlocked
-	}
-	latency, jitter := latencyStats(samples)
-	t.update(func(state *SpeedTestState) {
-		state.Latency = latency
-		state.Jitter = jitter
-	})
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if len(samples) == 0 {
+			return errSpeedTestBlocked
+		}
+		latency, jitter := latencyStats(samples)
+		t.update(func(state *SpeedTestState) {
+			state.Latency = latency
+			state.Jitter = jitter
+		})
 
 	}
-    if err := prepareCtx.Err(); err != nil { return err }
-    t.setPhase(speedTestPhaseDownload)
+	if err := prepareCtx.Err(); err != nil {
+		return err
+	}
+	t.setPhase(speedTestPhaseDownload)
 	download, downloadLoaded := t.measureLoad(ctx, target, t.downloadWorker(target.downloadURL))
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -659,8 +661,10 @@ t.setPhase(speedTestPhaseLatency)
 		state.DownloadLatency = median(downloadLoaded)
 	})
 
-	if t.params.DownloadOnly { return nil }
-    t.setPhase(speedTestPhaseUpload)
+	if t.params.DownloadOnly {
+		return nil
+	}
+	t.setPhase(speedTestPhaseUpload)
 	upload, uploadLoaded := t.measureLoad(ctx, target, t.uploadWorker(target.uploadURL))
 	if ctx.Err() != nil {
 		return ctx.Err()

@@ -833,7 +833,7 @@ List<Group> _withAirportSpeedGroup(List<Group> groups, String query) {
       groups.any((g) => g.name == kAirportSpeedTestGroupName)) {
     return groups;
   }
-  return [...groups, airportSpeedStore.virtualGroup()];
+  return [...groups, AirportSpeedStore.virtualGroup()];
 }
 
 @Riverpod(dependencies: [Query])

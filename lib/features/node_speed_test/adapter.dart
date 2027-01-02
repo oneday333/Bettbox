@@ -10,6 +10,7 @@ import 'package:bett_box/state.dart';
 import 'package:bett_box/views/proxies/common.dart' show proxyDelayTest;
 import 'package:flutter/material.dart' show TextSpan;
 import 'package:intl/intl.dart';
+
 import 'controller.dart';
 import 'models.dart';
 
@@ -24,31 +25,49 @@ class _NativeNodeSpeedTestBackend implements NodeSpeedTestBackend {
   Future<bool> confirmMobileData() async {
     if (!await utils.isCellularNetwork()) return true;
     return await globalState.showMessage(
-      message: TextSpan(text: appLocalizations.speedTestMobileDataTip),
-      confirmText: appLocalizations.speedTestStart,
-    ) == true;
+          message: TextSpan(text: appLocalizations.speedTestMobileDataTip),
+          confirmText: appLocalizations.speedTestStart,
+        ) ==
+        true;
   }
+
   @override
-  Future<SpeedTestSettings> loadSettings() async => (await speedTestStore.load()).settings;
+  Future<SpeedTestSettings> loadSettings() async =>
+      (await speedTestStore.load()).settings;
   @override
-  Future<SpeedTestState?> download(SpeedTestTask task, String proxy,
-      SpeedTestSettings settings, void Function(double) onProgress) async {
+  Future<SpeedTestState?> download(
+    SpeedTestTask task,
+    String proxy,
+    SpeedTestSettings settings,
+    void Function(double) onProgress,
+  ) async {
     final listener = _NodeProgress(onProgress);
     clashMessage.addListener(listener);
     try {
-      return await nativeSpeedTest.run(task, settings: settings, proxy: proxy, downloadOnly: true);
+      return await nativeSpeedTest.run(
+        task,
+        settings: settings,
+        proxy: proxy,
+        downloadOnly: true,
+      );
     } finally {
       clashMessage.removeListener(listener);
     }
   }
+
   @override
   void resultsChanged() => globalState.appController.addSortNum();
   @override
   void showBusy() => globalState.showNotifier(speedTestBusyText);
   @override
-  void showCoreRequired() => globalState.showNotifier(appLocalizations.speedTestNeedCore);
+  void showCoreRequired() =>
+      globalState.showNotifier(appLocalizations.speedTestNeedCore);
   @override
-  void showFailure() => globalState.showNotifier(Intl.getCurrentLocale().startsWith('zh') ? '测速失败，请重试' : 'Speed test failed. Please retry.');
+  void showFailure() => globalState.showNotifier(
+    Intl.getCurrentLocale().startsWith('zh')
+        ? '测速失败，请重试'
+        : 'Speed test failed. Please retry.',
+  );
 }
 
 class _NodeProgress with AppMessageListener {
@@ -61,31 +80,53 @@ class _NodeProgress with AppMessageListener {
 }
 
 class NodeSpeedTestCoordinator extends NodeSpeedTestController {
-  NodeSpeedTestCoordinator() : super(_NativeNodeSpeedTestBackend(), speedTestTasks);
+  NodeSpeedTestCoordinator()
+    : super(_NativeNodeSpeedTestBackend(), speedTestTasks);
   NodeSpeedTestTarget? _target(Proxy proxy) {
-    if (const {'REJECT', 'REJECT-DROP', 'PASS'}.contains(proxy.name.toUpperCase()) ||
-        proxy.type.toUpperCase() == 'REMATCH') return null;
+    if (const {
+          'REJECT',
+          'REJECT-DROP',
+          'PASS',
+        }.contains(proxy.name.toUpperCase()) ||
+        proxy.type.toUpperCase() == 'REMATCH')
+      return null;
     final state = globalState.appController.getProxyCardState(proxy.name);
     if (state.proxyName.isEmpty ||
-        const {'REJECT', 'REJECT-DROP', 'PASS'}.contains(state.proxyName.toUpperCase())) return null;
+        const {
+          'REJECT',
+          'REJECT-DROP',
+          'PASS',
+        }.contains(state.proxyName.toUpperCase()))
+      return null;
     return NodeSpeedTestTarget(proxy.name, state.proxyName);
   }
-  Future<void> testGroupSpeed(List<Proxy> proxies,
-          {String? groupName, bool interrupt = true}) =>
-      testTargets(
-        proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(),
-        groupName: groupName ?? '',
-        interrupt: interrupt,
-      );
-  Future<void> testSingleProxy(Proxy proxy, {String? testUrl, bool includeDelay = false}) async {
+
+  Future<void> testGroupSpeed(
+    List<Proxy> proxies, {
+    String? groupName,
+    bool interrupt = true,
+  }) => testTargets(
+    proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(),
+    groupName: groupName ?? '',
+    interrupt: interrupt,
+  );
+  Future<void> testSingleProxy(
+    Proxy proxy, {
+    String? testUrl,
+    bool includeDelay = false,
+  }) async {
     if (!CustomBuild.nodeSpeedTestEnabled) {
       if (includeDelay) await proxyDelayTest(proxy, testUrl);
       return;
     }
     final target = _target(proxy);
     if (target == null) return;
-    await testTargets([target], beforeDownload: includeDelay
-        ? () => proxyDelayTest(proxy, testUrl) : null);
+    await testTargets(
+      [target],
+      beforeDownload: includeDelay
+          ? () => proxyDelayTest(proxy, testUrl)
+          : null,
+    );
   }
 }
 

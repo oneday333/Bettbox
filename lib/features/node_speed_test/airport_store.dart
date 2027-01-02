@@ -4,6 +4,7 @@ import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/common.dart';
 import 'package:bett_box/models/core.dart';
 import 'package:bett_box/models/profile.dart';
+
 import 'models.dart';
 
 @immutable
@@ -23,7 +24,12 @@ class AirportSpeedOption {
 
 bool _isSpecialProxyName(String name) {
   return switch (name.toUpperCase()) {
-    'REJECT' || 'REJECT-DROP' || 'PASS' || 'PASS-RULE' || 'COMPATIBLE' || 'DNS' => true,
+    'REJECT' ||
+    'REJECT-DROP' ||
+    'PASS' ||
+    'PASS-RULE' ||
+    'COMPATIBLE' ||
+    'DNS' => true,
     _ => false,
   };
 }
@@ -75,11 +81,13 @@ List<AirportSpeedOption> buildBundleAirportOptions({
           entry.value,
     ];
     if (matches.isEmpty) continue;
-    options.add(AirportSpeedOption(
-      id: 'bundle:${member.id}',
-      label: label,
-      proxies: matches,
-    ));
+    options.add(
+      AirportSpeedOption(
+        id: 'bundle:${member.id}',
+        label: label,
+        proxies: matches,
+      ),
+    );
   }
   return _mergeSameLabelOptions(options);
 }
@@ -101,11 +109,9 @@ List<AirportSpeedOption> buildProviderAirportOptions({
     ];
     final clean = _dedupeProxies(proxies);
     if (clean.isEmpty) continue;
-    options.add(AirportSpeedOption(
-      id: 'provider:$name',
-      label: name,
-      proxies: clean,
-    ));
+    options.add(
+      AirportSpeedOption(id: 'provider:$name', label: name, proxies: clean),
+    );
   }
   return _mergeSameLabelOptions(options);
 }
@@ -118,7 +124,8 @@ AirportSpeedOption buildFallbackAirportOption({
   final ordered = <Proxy>[];
   final seenGroups = <String>{};
   // Prefer larger selector groups first so nodes appear in a familiar order.
-  final sortedGroups = [...groups]..sort((a, b) => b.all.length.compareTo(a.all.length));
+  final sortedGroups = [...groups]
+    ..sort((a, b) => b.all.length.compareTo(a.all.length));
   for (final group in sortedGroups) {
     if (group.hidden == true || !seenGroups.add(group.name)) continue;
     for (final proxy in group.all) {
@@ -133,7 +140,9 @@ AirportSpeedOption buildFallbackAirportOption({
   );
 }
 
-List<AirportSpeedOption> _mergeSameLabelOptions(List<AirportSpeedOption> options) {
+List<AirportSpeedOption> _mergeSameLabelOptions(
+  List<AirportSpeedOption> options,
+) {
   final byLabel = <String, List<Proxy>>{};
   final ids = <String, String>{};
   for (final option in options) {
@@ -187,7 +196,8 @@ class AirportSpeedStore extends ChangeNotifier {
     required List<ExternalProvider> providers,
     List<Profile> allProfiles = const [],
   }) {
-    final bundle = profile?.bundle?.members
+    final bundle =
+        profile?.bundle?.members
             .map((m) => '${m.id}:${m.prefix ?? ''}')
             .join(',') ??
         '';
@@ -208,12 +218,15 @@ class AirportSpeedStore extends ChangeNotifier {
     required Profile? profile,
     required List<Profile> allProfiles,
     required List<ExternalProvider> providers,
-    required Future<List<String>> Function(String providerName) loadProviderNodes,
+    required Future<List<String>> Function(String providerName)
+    loadProviderNodes,
     bool force = false,
   }) async {
     final profileLabels = <String, String>{
       for (final item in allProfiles)
-        item.id: (item.label ?? '').trim().isNotEmpty ? item.label!.trim() : item.id,
+        item.id: (item.label ?? '').trim().isNotEmpty
+            ? item.label!.trim()
+            : item.id,
     };
     final signature = signatureOf(
       groups: groups,
@@ -278,10 +291,10 @@ class AirportSpeedStore extends ChangeNotifier {
   }
 
   static Group virtualGroup() => const Group(
-        type: GroupType.Selector,
-        name: kAirportSpeedTestGroupName,
-        icon: '',
-      );
+    type: GroupType.Selector,
+    name: kAirportSpeedTestGroupName,
+    icon: '',
+  );
 }
 
 final airportSpeedStore = AirportSpeedStore();

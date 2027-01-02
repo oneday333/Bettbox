@@ -90,7 +90,9 @@ class ProxySpeedText extends StatelessWidget {
                 ? nodeSpeedTestCoordinator.cancel()
                 : nodeSpeedTestCoordinator.testSingleProxy(proxy),
             child: Tooltip(
-              message: value.isTesting ? appLocalizations.cancel : value.bps > 0
+              message: value.isTesting
+                  ? appLocalizations.cancel
+                  : value.bps > 0
                   ? formatNodeSpeedFull(value.bps)
                   : appLocalizations.speedTest,
               child: SizedBox(
@@ -104,4 +106,3 @@ class ProxySpeedText extends StatelessWidget {
     );
   }
 }
-

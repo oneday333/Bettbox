@@ -1047,7 +1047,7 @@ final class SortedGroupProxiesProvider
 }
 
 String _$sortedGroupProxiesHash() =>
-    r'03116c2b005cf17344bf14557b63d29bb102946f';
+    r'b1e3b197f6687ddab6af23938471e1072b5b24f0';
 
 final class SortedGroupProxiesFamily extends $Family
     with
@@ -1221,7 +1221,7 @@ final class ProxiesListStateProvider
   }
 }
 
-String _$proxiesListStateHash() => r'8246b3165aa0f3a7cd199d42b9c1c1bb54330e1a';
+String _$proxiesListStateHash() => r'dad07c1f881d187e971482cdb911124cd697620f';
 
 @ProviderFor(proxiesTabState)
 final proxiesTabStateProvider = ProxiesTabStateProvider._();
@@ -1267,7 +1267,7 @@ final class ProxiesTabStateProvider
   }
 }
 
-String _$proxiesTabStateHash() => r'c30411b187481ab00ed9c565d4fa1c2e25fbc1b9';
+String _$proxiesTabStateHash() => r'c821c811774ebfe6a7408d18c913321c0ff185e7';
 
 @ProviderFor(proxiesTabControllerState)
 final proxiesTabControllerStateProvider = ProxiesTabControllerStateProvider._();

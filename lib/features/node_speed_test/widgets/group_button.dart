@@ -28,14 +28,21 @@ class GroupSpeedTestButton extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([nodeSpeedTestCoordinator, speedTestTasks]),
       builder: (context, _) {
-        final isExternalBusy = speedTestTasks.isBusy && !nodeSpeedTestCoordinator.isRunning;
+        final isExternalBusy =
+            speedTestTasks.isBusy && !nodeSpeedTestCoordinator.isRunning;
         final isTestingThisGroup = nodeSpeedTestCoordinator.isTestingGroup(
           groupName,
         );
         final enabled = groupName.isNotEmpty;
         Future<void> handlePress() async {
-          if (isTestingThisGroup) { await nodeSpeedTestCoordinator.cancel(); return; }
-          if (isExternalBusy) { globalState.showNotifier(speedTestBusyText); return; }
+          if (isTestingThisGroup) {
+            await nodeSpeedTestCoordinator.cancel();
+            return;
+          }
+          if (isExternalBusy) {
+            globalState.showNotifier(speedTestBusyText);
+            return;
+          }
           await onPressed();
         }
 
@@ -57,7 +64,9 @@ class GroupSpeedTestButton extends StatelessWidget {
                       )
                     : Icon(context.resolveIcon(Icons.speed_rounded)),
                 onPressed: enabled ? handlePress : null,
-                tooltip: isTestingThisGroup ? '${nodeSpeedTestCoordinator.doneCount}/${nodeSpeedTestCoordinator.totalCount} · ${appLocalizations.cancel}' : appLocalizations.speedTest,
+                tooltip: isTestingThisGroup
+                    ? '${nodeSpeedTestCoordinator.doneCount}/${nodeSpeedTestCoordinator.totalCount} · ${appLocalizations.cancel}'
+                    : appLocalizations.speedTest,
               ),
             ),
           );
@@ -72,13 +81,16 @@ class GroupSpeedTestButton extends StatelessWidget {
                     dimension: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: FloatingActionButtonTheme.of(
-                        context,
-                      ).foregroundColor,
+                      color: FloatingActionButtonTheme.of(context)
+                          .foregroundColor,
                     ),
                   )
                 : Icon(context.resolveIcon(Icons.speed_rounded)),
-            label: Text(isTestingThisGroup ? '${nodeSpeedTestCoordinator.doneCount}/${nodeSpeedTestCoordinator.totalCount} · ${appLocalizations.cancel}' : appLocalizations.speedTest),
+            label: Text(
+              isTestingThisGroup
+                  ? '${nodeSpeedTestCoordinator.doneCount}/${nodeSpeedTestCoordinator.totalCount} · ${appLocalizations.cancel}'
+                  : appLocalizations.speedTest,
+            ),
           ),
         );
       },

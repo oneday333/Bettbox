@@ -341,8 +341,11 @@ class ProxyCard extends StatelessWidget {
           child: ProxyDelayText(
             proxy: proxy,
             testUrl: testUrl,
-            onTestExtra: () =>
-                nodeSpeedTestCoordinator.testSingleProxy(proxy, testUrl: testUrl, includeDelay: true),
+            onTestExtra: () => nodeSpeedTestCoordinator.testSingleProxy(
+              proxy,
+              testUrl: testUrl,
+              includeDelay: true,
+            ),
           ),
         ),
       ],
@@ -377,8 +380,9 @@ class ProxyCard extends StatelessWidget {
           onPressed: speedTestOnly
               ? () => nodeSpeedTestCoordinator.testSingleProxy(proxy)
               : () => _changeProxy(ref),
-          onLongPress:
-              speedTestOnly ? null : (hasActions ? () => _openActions(context, ref) : null),
+          onLongPress: speedTestOnly
+              ? null
+              : (hasActions ? () => _openActions(context, ref) : null),
           isSelected: isSelected,
           child: Container(
             alignment: Alignment.centerLeft,

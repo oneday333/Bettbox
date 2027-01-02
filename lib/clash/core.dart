@@ -609,7 +609,11 @@ class ClashCore {
     bool downloadOnly = false,
   }) async {
     final value = await clashInterface.startSpeedTest(
-      json.encode({...settings.toParams(proxy), 'task-id': taskId, 'download-only': downloadOnly}),
+      json.encode({
+        ...settings.toParams(proxy),
+        'task-id': taskId,
+        'download-only': downloadOnly,
+      }),
     );
     return _decodeSpeedTestState(value, taskId: taskId);
   }
@@ -621,7 +625,11 @@ class ClashCore {
   }) async {
     final isZh = Intl.getCurrentLocale().toLowerCase().startsWith('zh');
     final value = await clashInterface.probeSpeedTest(
-      json.encode({...settings.toParams(proxy), 'lang': isZh ? 'zh-CN' : '', 'task-id': taskId}),
+      json.encode({
+        ...settings.toParams(proxy),
+        'lang': isZh ? 'zh-CN' : '',
+        'task-id': taskId,
+      }),
     );
     return _decodeSpeedTestState(value, taskId: taskId);
   }

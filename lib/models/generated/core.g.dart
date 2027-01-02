@@ -363,6 +363,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.checkDialerUdp: 'checkDialerUdp',
   ActionMethod.getExternalProviders: 'getExternalProviders',
   ActionMethod.getExternalProvider: 'getExternalProvider',
+  ActionMethod.getProviderProxies: 'getProviderProxies',
   ActionMethod.updateGeoData: 'updateGeoData',
   ActionMethod.updateExternalProvider: 'updateExternalProvider',
   ActionMethod.sideLoadExternalProvider: 'sideLoadExternalProvider',

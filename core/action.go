@@ -207,7 +207,7 @@ func handleAction(action *Action, result ActionResult) {
 		return
 	case cancelSpeedTestMethod:
 		taskID, _ := action.Data.(string)
-        result.success(toolbox.HandleCancelSpeedTestTask(taskID))
+		result.success(toolbox.HandleCancelSpeedTestTask(taskID))
 		return
 	case startStunTestMethod:
 		data := action.Data.(string)

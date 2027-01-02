@@ -1,5 +1,6 @@
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/models/models.dart';
+
 import 'speed_test_tasks.dart';
 
 /// The single adapter between task leases and the upstream native bridge.
@@ -17,8 +18,17 @@ class NativeSpeedTest {
     task.bindCancellation(cancel);
     try {
       return await (probe
-          ? clashCore.probeSpeedTest(settings: settings, proxy: proxy, taskId: requestId)
-          : clashCore.startSpeedTest(settings: settings, proxy: proxy, taskId: requestId, downloadOnly: downloadOnly));
+          ? clashCore.probeSpeedTest(
+              settings: settings,
+              proxy: proxy,
+              taskId: requestId,
+            )
+          : clashCore.startSpeedTest(
+              settings: settings,
+              proxy: proxy,
+              taskId: requestId,
+              downloadOnly: downloadOnly,
+            ));
     } catch (_) {
       // Native acknowledgement waits for this request to exit before reuse.
       await cancel();

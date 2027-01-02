@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:bett_box/services/native_speed_test.dart';
 import 'package:bett_box/services/speed_test_tasks.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -391,21 +393,33 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
   void _onTaskChanged() {
     if (_probePending && !speedTestTasks.isBusy && mounted) {
       _probePending = false;
-      scheduleMicrotask(() { if (mounted) unawaited(_runProbe()); });
+      scheduleMicrotask(() {
+        if (mounted) unawaited(_runProbe());
+      });
     }
   }
 
   Future<void> _runProbe() async {
     if (_testing || !mounted) return;
     final task = speedTestTasks.tryAcquire(SpeedTestTaskKind.probe);
-    if (task == null) { _probePending = true; return; }
+    if (task == null) {
+      _probePending = true;
+      return;
+    }
     _speedTask = task;
     final serial = ++_probeSerial;
-    setState(() { _probing = true; _probe = null; });
+    setState(() {
+      _probing = true;
+      _probe = null;
+    });
     SpeedTestState? refined;
     try {
-      final result = await nativeSpeedTest.run(task, settings: _settings,
-          proxy: _requestProxy(), probe: true);
+      final result = await nativeSpeedTest.run(
+        task,
+        settings: _settings,
+        proxy: _requestProxy(),
+        probe: true,
+      );
       if (!mounted || task.isCancelled || serial != _probeSerial) return;
       if (result?.error == 'busy') {
         _probePending = true;
@@ -413,7 +427,10 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
         refined = await _refineAppleServer(result);
       }
     } catch (_) {
-      refined = SpeedTestState(provider: _settings.provider, error: 'unavailable');
+      refined = SpeedTestState(
+        provider: _settings.provider,
+        error: 'unavailable',
+      );
     } finally {
       if (mounted && serial == _probeSerial) {
         setState(() {
@@ -483,14 +500,23 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
     }
     if (!mounted) return;
     final task = speedTestTasks.tryAcquire(SpeedTestTaskKind.toolbox);
-    if (task == null) { globalState.showNotifier(speedTestBusyText); return; }
+    if (task == null) {
+      globalState.showNotifier(speedTestBusyText);
+      return;
+    }
     _probePending = false;
     _speedTask = task;
     try {
       await _startOwned(task);
     } catch (_) {
       if (mounted) {
-        setState(() { _testing = false; _state = SpeedTestState(provider: _settings.provider, error: 'unavailable'); });
+        setState(() {
+          _testing = false;
+          _state = SpeedTestState(
+            provider: _settings.provider,
+            error: 'unavailable',
+          );
+        });
       }
     } finally {
       _speedTask = null;
@@ -527,7 +553,8 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       _uploadPoints = const [];
     });
     _syncSpinner(initial);
-    final result = await nativeSpeedTest.run(task,
+    final result = await nativeSpeedTest.run(
+      task,
       settings: settings,
       proxy: proxy,
     );
@@ -710,7 +737,10 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
           testing: _testing,
           scale: scale,
           onStart: _start,
-          onStop: () { final task = _speedTask; if (task != null) unawaited(task.cancel()); },
+          onStop: () {
+            final task = _speedTask;
+            if (task != null) unawaited(task.cancel());
+          },
           onMultiThreadChanged: _testing || _introRunning
               ? null
               : (value) {

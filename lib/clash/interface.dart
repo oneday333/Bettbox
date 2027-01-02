@@ -773,7 +773,11 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   @override
   FutureOr<bool> cancelSpeedTest([String taskId = '']) {
-    return invoke<bool>(method: ActionMethod.cancelSpeedTest, data: taskId, timeout: const Duration(seconds: 30));
+    return invoke<bool>(
+      method: ActionMethod.cancelSpeedTest,
+      data: taskId,
+      timeout: const Duration(seconds: 30),
+    );
   }
 
   @override

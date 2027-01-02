@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 enum SpeedTestTaskKind { single, batch, toolbox, probe }
@@ -25,6 +26,7 @@ class SpeedTestTask {
       _cancelling ??= cancel();
     }
   }
+
   Future<void> cancel() {
     if (!_cancelledCompleter.isCompleted) _cancelledCompleter.complete();
     if (_finished.isCompleted) return Future<void>.value();
@@ -42,11 +44,15 @@ class SpeedTestTaskManager extends ChangeNotifier {
   bool get isBusy => _current != null;
   SpeedTestTask? tryAcquire(SpeedTestTaskKind kind) {
     if (isBusy) return null;
-    final task = SpeedTestTask._('${DateTime.now().microsecondsSinceEpoch}-${++_serial}', kind);
+    final task = SpeedTestTask._(
+      '${DateTime.now().microsecondsSinceEpoch}-${++_serial}',
+      kind,
+    );
     _current = task;
     notifyListeners();
     return task;
   }
+
   bool accepts(String? id) => id != null && id == _current?.requestId;
   void release(SpeedTestTask task) {
     if (!identical(_current, task)) return;
