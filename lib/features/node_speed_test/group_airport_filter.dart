@@ -31,6 +31,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
   GroupAirportFilterStore({this.persist = true, AirportSpeedStore? source})
     : source = source ?? airportSpeedStore {
     this.source.addListener(_handleAirportStoreChanged);
+    _syncCatalogIndex(notify: false);
   }
 
   final bool persist;
@@ -89,7 +90,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
     _syncCatalogIndex();
   }
 
-  void _syncCatalogIndex() {
+  void _syncCatalogIndex({bool notify = true}) {
     final options = source.options;
     final nextIds = <String>{for (final o in options) o.id};
     final needsRebuild =
@@ -108,7 +109,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
     _catalogIds = nextIds;
     catalogVersion++;
     _cache.clear();
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   List<AirportSpeedOption>? _lastOptionsRef;
