@@ -223,7 +223,21 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
                     color: scheme.onSurfaceVariant,
                   ),
                 )
-              else
+              else ...[
+                Text(
+                  store.options.length > 1
+                      ? (_isZh
+                            ? '点下方机场名称切换测速（✓ 为当前选中）'
+                            : 'Tap an airport below to switch (✓ selected)')
+                      : (_isZh
+                            ? '当前机场节点如下，点“测本机场”或点胶囊重测'
+                            : 'Tap the pill or button to retest'),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: csColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -236,6 +250,7 @@ class _AirportSelectorBarState extends ConsumerState<AirportSelectorBar> {
                       ),
                   ],
                 ),
+              ],
               const SizedBox(height: 8),
               Text(
                 anyBatchRunning && groupTesting
@@ -297,6 +312,10 @@ class _AirportPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (selected) ...[
+                Icon(Icons.check_circle_rounded, size: 15, color: primary),
+                const SizedBox(width: 4),
+              ],
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 180),
                 child: Text(

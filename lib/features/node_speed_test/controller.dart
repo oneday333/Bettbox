@@ -65,19 +65,17 @@ class NodeSpeedTestController extends ChangeNotifier {
         backend.showBusy();
         return null;
       }
-      // Cancel our current node task; only start once it has released the lease.
+      // Cancel our current node task and await native stop + lease release.
+      // running.finished completes only after tasks.release runs.
       unawaited(running.cancel());
-      final deadline = DateTime.now().add(const Duration(seconds: 6));
-      while (DateTime.now().isBefore(deadline)) {
-        if (serial != _switchSerial) return null;
-        final next = tasks.tryAcquire(kind);
-        if (next != null) {
-          _leasedTask = next;
-          return next;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 40));
+      await running.finished;
+      if (serial != _switchSerial) return null;
+      final next = tasks.tryAcquire(kind);
+      if (next != null) {
+        _leasedTask = next;
+        return next;
       }
-      if (serial == _switchSerial) backend.showBusy();
+      backend.showBusy();
       return null;
     }
     final task = tasks.tryAcquire(kind);
@@ -106,21 +104,22 @@ class NodeSpeedTestController extends ChangeNotifier {
     final serial = ++_switchSerial;
     final task = await _acquireTask(kind, interrupt: interrupt, serial: serial);
     if (task == null) return;
-    _task = task;
-    _groupName = groupName;
-    doneCount = 0;
-    final aliases = <String, Set<String>>{};
-    for (final target in targets) {
-      aliases.putIfAbsent(target.proxyName, () => <String>{}).addAll([
-        target.cardName,
-        target.proxyName,
-      ]);
-    }
-    totalCount = aliases.length;
-    final previous = Map<String, NodeSpeedTestValue>.from(_values);
     final touched = <String>{};
-    notifyListeners();
+    Map<String, NodeSpeedTestValue>? previous;
     try {
+      _task = task;
+      _groupName = groupName;
+      doneCount = 0;
+      final aliases = <String, Set<String>>{};
+      for (final target in targets) {
+        aliases.putIfAbsent(target.proxyName, () => <String>{}).addAll([
+          target.cardName,
+          target.proxyName,
+        ]);
+      }
+      totalCount = aliases.length;
+      previous = Map<String, NodeSpeedTestValue>.from(_values);
+      notifyListeners();
       final consented = await Future.any<bool>([
         backend.confirmMobileData(),
         task.whenCancelled.then((_) => false),
@@ -202,7 +201,8 @@ class NodeSpeedTestController extends ChangeNotifier {
     } finally {
       for (final name in touched) {
         if (valueOf(name).isTesting) {
-          _values[name] = previous[name] ?? const NodeSpeedTestValue();
+          _values[name] =
+              previous?[name] ?? const NodeSpeedTestValue();
         }
       }
       if (identical(_task, task)) {

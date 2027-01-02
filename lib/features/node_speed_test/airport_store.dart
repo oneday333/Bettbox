@@ -60,6 +60,22 @@ List<Proxy> _dedupeProxies(Iterable<Proxy> proxies) {
   return result;
 }
 
+final _bundlePrefixStart = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _bundlePrefixPattern = RegExp(
+  r'^(?:\p{Script=Han}{1,2}|(?:(?!\p{Script=Han})[\p{L}\p{N}])+)',
+  unicode: true,
+);
+
+/// Mirrors `bundlePrefixOf` in `lib/common/managed_script.dart`, which is the
+/// default prefix used by `bundles.dart` when `BundleMember.prefix` is null.
+String bundleDefaultPrefixOf(String label) {
+  final text = label.trim();
+  final start = text.indexOf(_bundlePrefixStart);
+  if (start < 0) return text;
+  return _bundlePrefixPattern.firstMatch(text.substring(start))?.group(0) ??
+      text;
+}
+
 List<AirportSpeedOption> buildBundleAirportOptions({
   required List<Group> groups,
   required List<BundleMember> members,
@@ -68,7 +84,13 @@ List<AirportSpeedOption> buildBundleAirportOptions({
   final byName = _leafProxyIndex(groups);
   final options = <AirportSpeedOption>[];
   for (final member in members) {
-    final prefix = (member.prefix ?? '').trim();
+    final rawPrefix = member.prefix;
+    // Explicitly cleared prefix ('') leaves nodes unprefixed; null means the
+    // merge controller derived bundlePrefixOf(label).
+    if (rawPrefix != null && rawPrefix.trim().isEmpty) continue;
+    final prefix = rawPrefix != null
+        ? rawPrefix.trim()
+        : bundleDefaultPrefixOf(profileLabels[member.id] ?? '');
     final label = (profileLabels[member.id] ?? '').trim().isNotEmpty
         ? profileLabels[member.id]!.trim()
         : prefix;
