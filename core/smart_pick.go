@@ -315,7 +315,7 @@ func buildSmartSnapshot(proxies map[string]constant.Proxy, now int64) *smartSnap
 			key := [2]string{target.Url, target.Proxy}
 			stat, ok := stats[key]
 			if !ok {
-				stat = seriesDelayStats(series[target.Url][target.Proxy])
+				stat = applySpeedHealth(seriesDelayStats(series[target.Url][target.Proxy]), key[1])
 				stats[key] = stat
 			}
 			items = append(items, delayRanked{name: target.Name, proxy: target.Proxy, stats: stat})

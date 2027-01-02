@@ -15,6 +15,8 @@ abstract class DelayStats with _$DelayStats {
     @Default(-1) int swing,
     @JsonKey(name: 'spike-rate') @Default(-1) double spikeRate,
     @Default(-1) int score,
+    @JsonKey(name: 'speed-measured') @Default(false) bool speedMeasured,
+    @JsonKey(name: 'speed-bps') @Default(0) double speedBps,
   }) = _DelayStats;
 
   factory DelayStats.fromJson(Map<String, Object?> json) =>

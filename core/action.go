@@ -321,6 +321,10 @@ func handleAction(action *Action, result ActionResult) {
 		clearDelayScope(action.Data.(string))
 		result.success("true")
 		return
+	case recordNodeSpeedMethod:
+		handleRecordNodeSpeed(action.Data.(string))
+		result.success("true")
+		return
 	case getConnectionsMethod:
 		result.success(handleGetConnections())
 		return

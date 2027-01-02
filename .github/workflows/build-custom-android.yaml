@@ -34,6 +34,8 @@ jobs:
           cache: true
       - name: Check centralized custom configuration
         run: node customization/configure.cjs --check
+      - name: Verify custom upstream integration hooks
+        run: node customization/check_upstream_hooks.cjs
       - name: Generate upstream models
         run: |
           flutter pub get

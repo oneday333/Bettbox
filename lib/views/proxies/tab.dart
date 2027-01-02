@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/speed_sort.dart';
 import 'package:bett_box/features/node_speed_test/widgets/airport_panel.dart';
 import 'package:bett_box/models/config.dart';
 import 'package:bett_box/providers/providers.dart';
@@ -148,6 +149,11 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
               profileId: globalState.config.currentProfile?.id,
             ),
       groupName: currentGroupName,
+      onCompleted: currentGroupName == null
+          ? null
+          : () {
+              if (mounted) applyDownloadSpeedSort(ref);
+            },
     );
   }
 

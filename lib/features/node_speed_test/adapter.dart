@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/clash/clash.dart';
+import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/common/app_localizations.dart';
 import 'package:bett_box/common/speed_test_store.dart';
 import 'package:bett_box/common/utils.dart' show utils, UtilsNetwork;
@@ -79,9 +82,26 @@ class _NodeProgress with AppMessageListener {
   }
 }
 
+/// Feeds manual speed test results into the Go health model. Never starts tests.
+Future<void> reportManualSpeedSample(String proxyName, double bps) async {
+  if (proxyName.isEmpty || !bps.isFinite || bps < 0) return;
+  try {
+    await clashCore.clashInterface.toolboxInvoke(
+      ActionMethod.recordNodeSpeed,
+      data: json.encode({'name': proxyName, 'bps': bps}),
+    );
+  } catch (_) {
+    // Health scoring is optional; never fail a speed test on reporting errors.
+  }
+}
+
 class NodeSpeedTestCoordinator extends NodeSpeedTestController {
   NodeSpeedTestCoordinator()
-    : super(_NativeNodeSpeedTestBackend(), speedTestTasks);
+    : super(
+        _NativeNodeSpeedTestBackend(),
+        speedTestTasks,
+        onSpeedMeasured: reportManualSpeedSample,
+      );
   NodeSpeedTestTarget? _target(Proxy proxy) {
     if (const {
           'REJECT',
@@ -105,11 +125,15 @@ class NodeSpeedTestCoordinator extends NodeSpeedTestController {
     List<Proxy> proxies, {
     String? groupName,
     bool interrupt = true,
-  }) => testTargets(
-    proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(),
-    groupName: groupName ?? '',
-    interrupt: interrupt,
-  );
+    void Function()? onCompleted,
+  }) async {
+    final completed = await testTargets(
+      proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(),
+      groupName: groupName ?? '',
+      interrupt: interrupt,
+    );
+    if (completed) onCompleted?.call();
+  }
   Future<void> testSingleProxy(
     Proxy proxy, {
     String? testUrl,

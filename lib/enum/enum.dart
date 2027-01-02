@@ -329,6 +329,7 @@ enum ActionMethod {
   getDelayRanking,
   getDelayHistoryUsage,
   clearDelayHistory,
+  recordNodeSpeed,
   clearDelayScope,
 
   ///Android,

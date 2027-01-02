@@ -5,6 +5,8 @@ import 'dart:ui' show PointMode;
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/models.dart'
+    show formatNodeSpeedBps;
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
@@ -295,6 +297,17 @@ class _DelayStabilitySheetState extends ConsumerState<_DelayStabilitySheet> {
                   ),
                   const SizedBox(height: 10),
                   _Metrics(stats: history?.stats ?? const DelayStats()),
+                  if (history?.stats.speedMeasured ?? false) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      Localizations.localeOf(context).languageCode == 'zh'
+                          ? '已计入你上次手动测速的下载网速（延迟稳定性 65% + 下载网速 35%）；未手动测速的节点仍按原健康度规则计算，不会额外发起测速。'
+                          : 'Includes your last manual speed test (65% delay health + 35% throughput). Nodes never speed-tested keep the original health score; no tests are run automatically.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Text(
                     appLocalizations.delayStabilityHint,
@@ -735,6 +748,29 @@ class _Metrics extends StatelessWidget {
               warn: spike > 0.05,
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Builder(
+          builder: (context) {
+            final isZh = Localizations.localeOf(context).languageCode == 'zh';
+            return Row(
+              children: [
+                tile(
+                  isZh ? '下载网速（手动）' : 'Manual download speed',
+                  stats.speedMeasured
+                      ? formatNodeSpeedBps(stats.speedBps)
+                      : (isZh ? '未测速' : 'Not tested'),
+                  '',
+                ),
+                const SizedBox(width: 8),
+                tile(
+                  isZh ? '网速计分权重' : 'Speed weight',
+                  stats.speedMeasured ? '35%' : (isZh ? '未计入' : 'Excluded'),
+                  '',
+                ),
+              ],
+            );
+          },
         ),
       ],
     );

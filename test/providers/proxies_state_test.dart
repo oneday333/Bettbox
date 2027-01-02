@@ -52,6 +52,16 @@ void main() {
       final sorted = sortProxies(proxies, ProxiesSortType.name);
       expect(sorted.map((proxy) => proxy.name), ['a', 'b', 'c', 'd', 'e']);
     });
+
+    test('按下载速度排序，未测速与失败排在最后且保持原有顺序', () {
+      final speeds = {'a': 50e6, 'b': 120e6, 'c': 50e6, 'd': 0.0, 'e': -1.0};
+      final sorted = sortProxies(
+        proxies,
+        ProxiesSortType.downloadSpeed,
+        downloadSpeedOf: (name) => speeds[name],
+      );
+      expect(sorted.map((proxy) => proxy.name), ['b', 'a', 'c', 'd', 'e']);
+    });
   });
 
   test('sortByChar 逐字符比较，较短的前缀排在前面', () {

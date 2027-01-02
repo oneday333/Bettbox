@@ -23,9 +23,12 @@ abstract class NodeSpeedTestBackend {
 }
 
 class NodeSpeedTestController extends ChangeNotifier {
-  NodeSpeedTestController(this.backend, this.tasks);
+  NodeSpeedTestController(this.backend, this.tasks, {this.onSpeedMeasured});
   final NodeSpeedTestBackend backend;
   final SpeedTestTaskManager tasks;
+
+  /// Receives results of user-initiated speed tests only (never triggers tests).
+  final FutureOr<void> Function(String proxyName, double bps)? onSpeedMeasured;
   final Map<String, NodeSpeedTestValue> _values = {};
   SpeedTestTask? _task;
   SpeedTestTask? _leasedTask;
@@ -87,25 +90,26 @@ class NodeSpeedTestController extends ChangeNotifier {
     return task;
   }
 
-  Future<void> testTargets(
+  Future<bool> testTargets(
     List<NodeSpeedTestTarget> targets, {
     String? groupName,
     Future<void> Function()? beforeDownload,
     bool interrupt = true,
   }) async {
-    if (targets.isEmpty) return;
+    if (targets.isEmpty) return false;
     if (!backend.isCoreRunning) {
       backend.showCoreRequired();
-      return;
+      return false;
     }
     final kind = groupName == null
         ? SpeedTestTaskKind.single
         : SpeedTestTaskKind.batch;
     final serial = ++_switchSerial;
     final task = await _acquireTask(kind, interrupt: interrupt, serial: serial);
-    if (task == null) return;
+    if (task == null) return false;
     final touched = <String>{};
     Map<String, NodeSpeedTestValue>? previous;
+    var completed = false;
     try {
       _task = task;
       _groupName = groupName;
@@ -124,7 +128,9 @@ class NodeSpeedTestController extends ChangeNotifier {
         backend.confirmMobileData(),
         task.whenCancelled.then((_) => false),
       ]);
-      if (!consented || task.isCancelled || serial != _switchSerial) return;
+      if (!consented || task.isCancelled || serial != _switchSerial) {
+        return false;
+      }
       if (beforeDownload != null && aliases.length == 1) {
         final only = aliases.entries.first;
         touched.addAll(only.value);
@@ -139,7 +145,7 @@ class NodeSpeedTestController extends ChangeNotifier {
       if (task.isCancelled ||
           serial != _switchSerial ||
           !backend.isCoreRunning) {
-        return;
+        return false;
       }
       final settings = (await backend.loadSettings()).normalized.copyWith(
         duration: nodeSpeedTestDurationSeconds,
@@ -185,17 +191,33 @@ class NodeSpeedTestController extends ChangeNotifier {
                   )
                 : const NodeSpeedTestValue(status: NodeSpeedTestStatus.error),
           );
+          if (!task.isCancelled &&
+              serial == _switchSerial &&
+              result != null &&
+              !result.direct) {
+            await onSpeedMeasured?.call(
+              entry.key,
+              valid ? result.download : 0,
+            );
+          }
         } catch (_) {
           if (!task.isCancelled && serial == _switchSerial) {
             _set(
               entry.value,
               const NodeSpeedTestValue(status: NodeSpeedTestStatus.error),
             );
+            await onSpeedMeasured?.call(entry.key, 0);
           }
         }
         doneCount++;
+        backend.resultsChanged();
         notifyListeners();
       }
+      completed =
+          !task.isCancelled &&
+          serial == _switchSerial &&
+          backend.isCoreRunning &&
+          doneCount == totalCount;
     } catch (_) {
       if (!task.isCancelled) backend.showFailure();
     } finally {
@@ -215,5 +237,6 @@ class NodeSpeedTestController extends ChangeNotifier {
       notifyListeners();
       tasks.release(task);
     }
+    return completed;
   }
 }

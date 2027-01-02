@@ -1,0 +1,120 @@
+{
+  "comment": "Machine-checked upstream integration anchors. Run: node customization/check_upstream_hooks.cjs. Logic lives in custom-only files; these anchors only verify that upstream hooks survived an upstream merge.",
+  "hooks": [
+    {
+      "id": "enum-sort-download-speed-and-record-speed",
+      "feature": "ProxiesSortType.downloadSpeed + ActionMethod.recordNodeSpeed",
+      "files": {
+        "lib/enum/enum.dart": [
+          "enum ProxiesSortType { none, delay, stability, name, downloadSpeed }",
+          "recordNodeSpeed,"
+        ]
+      }
+    },
+    {
+      "id": "providers-sort-download-speed-and-virtual-group",
+      "feature": "Sort by download speed provider branch and virtual airport test group",
+      "files": {
+        "lib/providers/state.dart": [
+          "ProxiesSortType.downloadSpeed => sortOrderByDownloadSpeed([",
+          "List<Group> _withAirportSpeedGroup(List<Group> groups, String query)"
+        ]
+      }
+    },
+    {
+      "id": "proxies-list-hooks",
+      "feature": "Group speed sort callback, airport filter button and speed test action in list view",
+      "files": {
+        "lib/views/proxies/list.dart": [
+          "import 'package:bett_box/features/node_speed_test/speed_sort.dart';",
+          "GroupAirportFilterIconButton(groupName: group.name)",
+          "applyDownloadSpeedSort(ref)",
+          "groupAirportFilterStore.filterProxies("
+        ]
+      }
+    },
+    {
+      "id": "proxies-tab-hooks",
+      "feature": "Group speed sort callback, filter banner and filtered speed test in tab view",
+      "files": {
+        "lib/views/proxies/tab.dart": [
+          "import 'package:bett_box/features/node_speed_test/speed_sort.dart';",
+          "GroupAirportFilterBanner(",
+          "applyDownloadSpeedSort(ref)",
+          "groupAirportFilterStore.filterProxies("
+        ]
+      }
+    },
+    {
+      "id": "proxies-page-hooks",
+      "feature": "Airport catalog warmup and app bar filter button",
+      "files": {
+        "lib/views/proxies/proxies.dart": [
+          "GroupAirportFilterAppBarButton()",
+          "groupAirportFilterStore.ensureCatalogLoaded("
+        ]
+      }
+    },
+    {
+      "id": "proxy-card-speed-text",
+      "feature": "Per-card download speed text and speed-test-only card mode",
+      "files": {
+        "lib/views/proxies/card.dart": [
+          "this.speedTestOnly = false,",
+          "ProxySpeedText(proxy: proxy, alwaysShowAction: speedTestOnly)"
+        ]
+      }
+    },
+    {
+      "id": "proxies-setting-sort-option",
+      "feature": "Download speed option in proxy sort settings",
+      "files": {
+        "lib/views/proxies/setting.dart": [
+          "ProxiesSortType.downloadSpeed => Icons.speed_rounded"
+        ]
+      }
+    },
+    {
+      "id": "health-speed-model-and-sheet",
+      "feature": "Manual speed fields in DelayStats and health sheet display",
+      "files": {
+        "lib/models/delay_history.dart": [
+          "@JsonKey(name: 'speed-measured')",
+          "@JsonKey(name: 'speed-bps')"
+        ],
+        "lib/views/proxies/delay_stability.dart": [
+          "show formatNodeSpeedBps;",
+          "stats.speedMeasured"
+        ]
+      }
+    },
+    {
+      "id": "go-health-speed-hooks",
+      "feature": "Manual speed samples blended into health score and smart takeover cost",
+      "files": {
+        "core/constant.go": [
+          "recordNodeSpeedMethod"
+        ],
+        "core/action.go": [
+          "case recordNodeSpeedMethod:"
+        ],
+        "core/delay_store.go": [
+          "applySpeedHealth(seriesDelayStats(loaded[target.Name]), target.Proxy)",
+          "applySpeedHealth(computeDelayStats(series.buckets), params.Name)"
+        ],
+        "core/smart_pick.go": [
+          "applySpeedHealth(seriesDelayStats(series[target.Url][target.Proxy]), key[1])"
+        ]
+      }
+    },
+    {
+      "id": "setup-rules-fallback",
+      "feature": "Build-time bett-rules release branch fallback when upstream latest assets are 404",
+      "files": {
+        "setup.dart": [
+          "'https://raw.githubusercontent.com/appshubcc/bett-rules/release/$name'"
+        ]
+      }
+    }
+  ]
+}

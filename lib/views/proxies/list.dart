@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/speed_sort.dart';
 import 'package:bett_box/features/node_speed_test/widgets/airport_panel.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
@@ -750,7 +751,7 @@ class _GroupHeader extends ConsumerWidget {
                   ),
                   GroupSpeedTestButton.icon(
                     groupName: group.name,
-                    onPressed: _speedTest,
+                    onPressed: () => _speedTest(ref),
                   ),
                   const SizedBox(width: 3),
                 ],
@@ -825,7 +826,7 @@ class _GroupHeader extends ConsumerWidget {
     );
   }
 
-  Future<void> _speedTest() async {
+  Future<void> _speedTest(WidgetRef ref) async {
     if (group.name == kAirportSpeedTestGroupName) {
       await nodeSpeedTestCoordinator.testGroupSpeed(
         airportSpeedStore.selectedProxies,
@@ -843,6 +844,9 @@ class _GroupHeader extends ConsumerWidget {
         profileId: pid,
       ),
       groupName: targetGroup.name,
+      onCompleted: () {
+        if (context.mounted) applyDownloadSpeedSort(ref);
+      },
     );
   }
 }

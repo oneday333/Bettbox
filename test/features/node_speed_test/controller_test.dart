@@ -264,4 +264,50 @@ void main() {
       expect(backend.calls, ['B']);
     },
   );
+
+  test('manual speed results feed health samples and interrupted runs report false', () async {
+    final samples = <String>[];
+    final localController = NodeSpeedTestController(
+      backend,
+      tasks,
+      onSpeedMeasured: (name, bps) =>
+          samples.add('$name:${bps.toStringAsFixed(0)}'),
+    );
+    addTearDown(localController.dispose);
+
+    backend.measure = (_, name) async {
+      if (name == 'B') throw TimeoutException('slow');
+      if (name == 'C') return const SpeedTestState(download: 20e6, direct: true);
+      return const SpeedTestState(download: 80e6);
+    };
+    final ok = await localController.testTargets(
+      const [
+        NodeSpeedTestTarget('A', 'A'),
+        NodeSpeedTestTarget('B', 'B'),
+        NodeSpeedTestTarget('C', 'C'),
+      ],
+      groupName: 'G',
+    );
+    expect(ok, isTrue);
+    // Direct traffic is never scored; failed manual downloads report 0 bps.
+    expect(samples, ['A:80000000', 'B:0']);
+
+    // A run cancelled mid-flight returns false and does not record a result.
+    samples.clear();
+    final started = Completer<void>();
+    backend.measure = (task, name) async {
+      started.complete();
+      await task.whenCancelled;
+      return const SpeedTestState(download: 99e6);
+    };
+    final pending = localController.testTargets(
+      const [NodeSpeedTestTarget('D', 'D')],
+      groupName: 'G',
+    );
+    await started.future;
+    await localController.cancel();
+    final cancelledOk = await pending;
+    expect(cancelledOk, isFalse);
+    expect(samples, isEmpty);
+  });
 }

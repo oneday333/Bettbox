@@ -167,6 +167,7 @@ func configureDelayStore(enable bool) {
 }
 
 func clearDelayStore() {
+	clearNodeSpeedSamples()
 	resetDelayStore(true)
 	clearSmartPick()
 }
@@ -979,14 +980,16 @@ func delayChartPoints(series delaySeries, now int64) [][4]int64 {
 }
 
 type delayStats struct {
-	Samples      int     `json:"samples"`
-	Tests        int     `json:"tests"`
-	Availability float64 `json:"availability"`
-	Median       int     `json:"median"`
-	Swing        int     `json:"swing"`
-	SpikeRate    float64 `json:"spike-rate"`
-	Score        int     `json:"score"`
-	First        int     `json:"-"`
+	Samples       int      `json:"samples"`
+	Tests         int      `json:"tests"`
+	Availability  float64  `json:"availability"`
+	Median        int      `json:"median"`
+	Swing         int      `json:"swing"`
+	SpikeRate     float64  `json:"spike-rate"`
+	Score         int      `json:"score"`
+	SpeedMeasured bool     `json:"speed-measured"`
+	SpeedBps      float64  `json:"speed-bps"`
+	First         int      `json:"-"`
 }
 
 func clampUnit(value float64) float64 {
@@ -1141,7 +1144,7 @@ func rankDelayTargets(targets []delayRankTarget, now int64) ([]delayRanked, []de
 	loaded := loadDelayTargets(targets, now)
 	items := make([]delayRanked, 0, len(targets))
 	for _, target := range targets {
-		items = append(items, delayRanked{name: target.Name, proxy: target.Proxy, stats: seriesDelayStats(loaded[target.Name])})
+		items = append(items, delayRanked{name: target.Name, proxy: target.Proxy, stats: applySpeedHealth(seriesDelayStats(loaded[target.Name]), target.Proxy)})
 	}
 	return items, rankDelayStats(items)
 }
@@ -1199,7 +1202,7 @@ func handleGetDelayHistory(paramsString string) string {
 	series := loadDelaySeries(url, []string{params.Name}, now)[params.Name]
 	result := delayHistoryResult{
 		Points: delayChartPoints(series, now),
-		Stats:  computeDelayStats(series.buckets),
+		Stats:  applySpeedHealth(computeDelayStats(series.buckets), params.Name),
 	}
 	if params.Member != "" && result.Stats.Score >= 0 {
 		_, ranked := rankDelayTargets(delayRankTargets(params.Members), now)

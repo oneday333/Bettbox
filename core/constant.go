@@ -178,6 +178,7 @@ const (
 	getDelayHistoryUsageMethod           Method = "getDelayHistoryUsage"
 	clearDelayHistoryMethod              Method = "clearDelayHistory"
 	clearDelayScopeMethod                Method = "clearDelayScope"
+	recordNodeSpeedMethod                Method = "recordNodeSpeed"
 )
 
 type Method string

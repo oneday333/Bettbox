@@ -57,6 +57,7 @@ jobs:
         shell: bash
         run: |
           node customization/configure.cjs --check
+          node customization/check_upstream_hooks.cjs
           flutter pub get
           dart run build_runner build
           dart setup.dart windows --arch amd64 --out core-only
@@ -108,9 +109,19 @@ jobs:
         with:
           name: Bettbox-custom-windows-amd64
           path: release
+      - name: Resolve release tag from tag name
+        id: rel
+        shell: bash
+        run: |
+          ref="${GITHUB_REF_NAME}"
+          if [[ "$ref" == mod-win-* ]]; then
+            echo "tag=mod-v${ref#mod-win-}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$ref" >> "$GITHUB_OUTPUT"
+          fi
       - uses: softprops/action-gh-release@v3.0.0
         with:
-          tag_name: mod-v1.20.7-custom6
+          tag_name: ${{ steps.rel.outputs.tag }}
           prerelease: true
           files: |
             release/*.exe
