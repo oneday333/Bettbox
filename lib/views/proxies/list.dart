@@ -751,7 +751,7 @@ class _GroupHeader extends ConsumerWidget {
                   ),
                   GroupSpeedTestButton.icon(
                     groupName: group.name,
-                    onPressed: () => _speedTest(ref),
+                    onPressed: () => _speedTest(context, ref),
                   ),
                   const SizedBox(width: 3),
                 ],
@@ -826,7 +826,7 @@ class _GroupHeader extends ConsumerWidget {
     );
   }
 
-  Future<void> _speedTest(WidgetRef ref) async {
+  Future<void> _speedTest(BuildContext context, WidgetRef ref) async {
     if (group.name == kAirportSpeedTestGroupName) {
       await nodeSpeedTestCoordinator.testGroupSpeed(
         airportSpeedStore.selectedProxies,
