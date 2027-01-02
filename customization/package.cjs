@@ -5,7 +5,7 @@ const config=require('./config.json');
 const upstream=require('./upstream.json');
 const arch=process.env.CUSTOM_ARCH;
 if(!['arm64-v8a','universal'].includes(arch))throw new Error('Unknown architecture');
-const version=upstream.version+'-'+config.versionSuffix;
+const version=upstream.version+(config.versionSuffix?'-'+config.versionSuffix:'');
 const apks=fs.readdirSync('dist').filter(x=>x.endsWith('.apk'));
 if(apks.length!==1)throw new Error('Expected exactly one APK');
 fs.mkdirSync('out-apk',{recursive:true});

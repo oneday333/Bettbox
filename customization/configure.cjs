@@ -7,7 +7,7 @@ const upstream = JSON.parse(fs.readFileSync(path.join(__dirname, 'upstream.json'
 if (typeof config.nodeSpeedTestEnabled !== 'boolean' ||
     !/^[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)+$/.test(config.applicationId) ||
     typeof config.appName !== 'string' || /[$]/.test(config.appName) ||
-    !/^[a-z0-9]+(?:[.][a-z0-9]+)*$/.test(config.versionSuffix) ||
+    (config.versionSuffix !== '' && !/^[a-z0-9]+(?:[.][a-z0-9]+)*$/.test(config.versionSuffix)) ||
     !Number.isSafeInteger(config.versionCode) || config.versionCode < 1 || config.versionCode > 2100000000 ||
     !/^[0-9]+[.][0-9]+[.][0-9]+$/.test(upstream.version)) {
   throw new Error('Invalid customization configuration');
@@ -23,7 +23,7 @@ class CustomBuild {
 const generatedPath = path.join(root, 'lib/customization/build_config.dart');
 const pubspecPath = path.join(root, 'pubspec.yaml');
 const pubspec = fs.readFileSync(pubspecPath, 'utf8');
-const version = upstream.version + (enabled ? '-'+config.versionSuffix : '') + '+'+config.versionCode;
+const version = upstream.version + (enabled && config.versionSuffix ? '-'+config.versionSuffix : '') + '+'+config.versionCode;
 const nextPubspec = pubspec.replace(/^version:.*$/m, 'version: '+version);
 if (process.argv.includes('--check')) {
   // Whitespace is intentionally ignored because Dart format may wrap strings.

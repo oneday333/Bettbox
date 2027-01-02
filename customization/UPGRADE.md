@@ -22,7 +22,7 @@
    - 冲突原则：**保留上游新版业务逻辑，把我们极小的挂接点重新插回去**（不要整文件用旧版覆盖上游）。
 3. 运行 `node customization/check_upstream_hooks.cjs`。任何缺失锚点都会给出精确位置和对应功能，按 `customization/upstream_hooks.json` 的 `feature` 说明补齐。
 4. **每次发版必须升版本号**（即使只改图标）：
-   - 改 `customization/config.json`：`versionSuffix`（如 `custom.8`）与递增的 `versionCode`（必须大于上一版）。
+   - 改 `customization/config.json`：保持 `versionSuffix: ""`（应用版本名只显示干净的 `1.20.7`，不带 `custom` 字样），递增 `versionCode`（如 `2027010205`，必须大于上一版）。
    - 运行 `node customization/configure.cjs`（自动同步 `pubspec.yaml` 与 `lib/customization/build_config.dart`）。
 5. 本地自查（如有工具链）：`dart format` 与 `flutter analyze`、`flutter test test/features/node_speed_test`。本机无工具链时直接交给云端 CI 验证。
 6. 推送分支到 `oneday`，等 `flutter-check`（含 `build_runner`、格式检查、单测、钩子检查）与 `native-check` 全绿；如有 `custom-format.patch` / `custom-go-format.patch` 非空则应用并提交。
