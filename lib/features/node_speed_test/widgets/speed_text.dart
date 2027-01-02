@@ -6,8 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 class ProxySpeedText extends StatelessWidget {
   final Proxy proxy;
+  final bool alwaysShowAction;
 
-  const ProxySpeedText({super.key, required this.proxy});
+  const ProxySpeedText({
+    super.key,
+    required this.proxy,
+    this.alwaysShowAction = false,
+  });
 
   bool get _isNonTestable {
     return switch (proxy.name.toUpperCase()) {
@@ -25,8 +30,28 @@ class ProxySpeedText extends StatelessWidget {
       listenable: nodeSpeedTestCoordinator,
       builder: (context, _) {
         final value = nodeSpeedTestCoordinator.valueOf(proxy.name);
-        if (value.status == NodeSpeedTestStatus.idle) {
+        if (value.status == NodeSpeedTestStatus.idle && !alwaysShowAction) {
           return const SizedBox.shrink();
+        }
+        if (value.status == NodeSpeedTestStatus.idle) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => nodeSpeedTestCoordinator.testSingleProxy(proxy),
+              child: Tooltip(
+                message: appLocalizations.speedTest,
+                child: SizedBox.square(
+                  dimension: labelSmallHeight,
+                  child: Icon(
+                    Icons.speed_rounded,
+                    size: labelSmallHeight - 2,
+                    color: context.colorScheme.primary.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
+            ),
+          );
         }
         Widget child;
         if (value.status == NodeSpeedTestStatus.testing && value.bps <= 0) {

@@ -265,6 +265,7 @@ enum ActionMethod {
   checkDialerUdp,
   getExternalProviders,
   getExternalProvider,
+  getProviderProxies,
   updateGeoData,
   updateExternalProvider,
   sideLoadExternalProvider,

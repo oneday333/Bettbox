@@ -2,5 +2,5 @@
 class CustomBuild {
   static const nodeSpeedTestEnabled = true;
   static const applicationId = "com.appshub.bettbox.custom";
-  static const appName = "Bettbox 定制";
+  static const appName = "Vela";
 }

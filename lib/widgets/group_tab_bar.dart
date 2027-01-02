@@ -367,18 +367,23 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
     final solidBg = isLight
         ? colorScheme.surfaceContainerLowest
         : colorScheme.surfaceContainerLow;
-    final unselectedBg = solidBg.withValues(alpha: opacity);
-    final selectedBg = isLight
+    final unselectedBg = opacity == null
+        ? solidBg.withValues(alpha: isLight ? 0.62 : 0.52)
+        : solidBg.withValues(alpha: opacity);
+    final selectedBgRaw = isLight
         ? Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: 0.125),
+            colorScheme.primary.withValues(alpha: 0.14),
             colorScheme.surfaceContainerLowest,
           )
         : Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: 0.18),
+            colorScheme.primary.withValues(alpha: 0.22),
             solidBg,
           );
+    final selectedBg = opacity == null
+        ? selectedBgRaw.withValues(alpha: 0.88)
+        : selectedBgRaw;
     final unselectedBorder = opacity == null
-        ? colorScheme.outlineVariant.withValues(alpha: isLight ? 0.35 : 0.16)
+        ? Colors.white.withValues(alpha: isLight ? 0.68 : 0.12)
         : WallpaperScope.borderSideOf(colorScheme).color;
     final selectedBorder = colorScheme.primary.withValues(
       alpha: isLight ? 0.45 : 0.55,

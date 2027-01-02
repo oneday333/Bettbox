@@ -81,6 +81,8 @@ mixin ClashInterface {
 
   FutureOr<String>? getExternalProvider(String externalProviderName);
 
+  FutureOr<String> getProviderProxies(String providerName);
+
   Future<String> updateGeoData(UpdateGeoDataParams params);
 
   Future<String> sideLoadExternalProvider({
@@ -568,6 +570,16 @@ abstract class ClashHandlerInterface with ClashInterface {
     return invoke<String>(
       method: ActionMethod.getExternalProvider,
       data: externalProviderName,
+    );
+  }
+
+  @override
+  FutureOr<String> getProviderProxies(String providerName) {
+    return invoke<String>(
+      method: ActionMethod.getProviderProxies,
+      data: providerName,
+      timeout: const Duration(seconds: 10),
+      defaultValue: '[]',
     );
   }
 

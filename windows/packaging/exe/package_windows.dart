@@ -52,7 +52,7 @@ void main(List<String> arguments) async {
   final appVersion = versionMatch.group(1)!;
   print('App Version: $appVersion');
 
-  final outputBaseName = 'Bettbox-$appVersion-windows-$desc-setup';
+  final outputBaseName = 'Vela-$appVersion-windows-$desc-setup';
 
   // 2. Parse make_config.yaml
   final configFile = File('windows/packaging/exe/make_config.yaml');
@@ -116,7 +116,7 @@ void main(List<String> arguments) async {
     'CREATE_DESKTOP_ICON': true,
     'LAUNCH_AT_STARTUP': true,
     'INSTALL_DIR_NAME':
-        '{autopf64}\\${makeConfig['display_name'] ?? 'Bettbox'}',
+        '{autopf64}\\${makeConfig['app_name'] ?? 'Bettbox'}',
     'SOURCE_DIR': sourceDir,
     'OUTPUT_BASE_FILENAME': outputBaseName,
     'LOCALES': locales,
@@ -220,7 +220,7 @@ void main(List<String> arguments) async {
     }
 
     final portableOutputBaseName =
-        'Bettbox-$appVersion-windows-$desc-portable.zip';
+        'Vela-$appVersion-windows-$desc-portable.zip';
     final targetPortableZipPath = path.join('dist', portableOutputBaseName);
     final targetPortableFile = File(targetPortableZipPath);
     if (targetPortableFile.existsSync()) {
@@ -230,7 +230,7 @@ void main(List<String> arguments) async {
     print('Creating portable zip: $targetPortableZipPath');
     try {
       final zipFileEncoder = ZipFileEncoder()..create(targetPortableZipPath);
-      final rootName = makeConfig['display_name'] ?? 'Bettbox';
+      final rootName = makeConfig['app_name'] ?? 'Bettbox';
       final entries = Directory(sourceDir)
           .listSync(recursive: true, followLinks: true);
       for (final entry in entries.whereType<File>()) {

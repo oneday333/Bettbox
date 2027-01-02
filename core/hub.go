@@ -636,6 +636,30 @@ func handleGetExternalProviders() string {
 	return string(data)
 }
 
+func handleGetProviderProxies(providerName string) string {
+	runLock.Lock()
+	defer runLock.Unlock()
+	if !isInit || providerName == "" {
+		return "[]"
+	}
+	p, ok := tunnel.Providers()[providerName]
+	if !ok || p == nil {
+		return "[]"
+	}
+	proxies := p.Proxies()
+	names := make([]string, 0, len(proxies))
+	for _, proxy := range proxies {
+		if proxy != nil && proxy.Name() != "" {
+			names = append(names, proxy.Name())
+		}
+	}
+	data, err := json.Marshal(names)
+	if err != nil {
+		return "[]"
+	}
+	return string(data)
+}
+
 func handleGetExternalProvider(externalProviderName string) string {
 	runLock.Lock()
 	defer runLock.Unlock()

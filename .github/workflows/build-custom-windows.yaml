@@ -110,7 +110,7 @@ jobs:
           path: release
       - uses: softprops/action-gh-release@v3.0.0
         with:
-          tag_name: mod-v1.20.7-custom5
+          tag_name: mod-v1.20.7-custom6
           prerelease: true
           files: |
             release/*.exe

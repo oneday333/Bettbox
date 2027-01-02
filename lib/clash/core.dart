@@ -404,6 +404,22 @@ class ClashCore {
     }
   }
 
+  Future<List<String>> getProviderProxies(String providerName) async {
+    try {
+      final raw = await clashInterface.getProviderProxies(providerName);
+      if (raw.isEmpty) return const [];
+      final list = json.decode(raw);
+      if (list is! List) return const [];
+      return [
+        for (final item in list)
+          if (item is String && item.isNotEmpty) item,
+      ];
+    } catch (e) {
+      commonPrint.warn('Parse provider proxies failed: $e');
+      return const [];
+    }
+  }
+
   Future<ExternalProvider?> getExternalProvider(
     String externalProviderName,
   ) async {

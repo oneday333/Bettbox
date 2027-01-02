@@ -447,6 +447,10 @@ func handleAction(action *Action, result ActionResult) {
 	case getExternalProviderMethod:
 		externalProviderName := action.Data.(string)
 		result.success(handleGetExternalProvider(externalProviderName))
+	case getProviderProxiesMethod:
+		providerName, _ := action.Data.(string)
+		result.success(handleGetProviderProxies(providerName))
+		return
 	case updateGeoDataMethod:
 		paramsString := action.Data.(string)
 		var params = map[string]string{}

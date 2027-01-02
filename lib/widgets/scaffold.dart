@@ -7,6 +7,7 @@ import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/app.dart';
 import 'package:bett_box/providers/config.dart';
 import 'package:bett_box/widgets/fade_box.dart';
+import 'package:bett_box/widgets/liquid_glass_background.dart';
 import 'package:bett_box/widgets/pop_scope.dart';
 import 'package:bett_box/widgets/wallpaper.dart';
 import 'package:material_ui/material_ui.dart';
@@ -413,19 +414,20 @@ class CommonScaffoldState extends State<CommonScaffold> {
     return DesktopBackShortcutWrapper(
       child: Consumer(
         builder: (context, ref, _) {
-          final isSolid =
-              ref.watch(isMobileViewProvider) &&
-              WallpaperScope.opacityOf(context) == null;
+          final hasWallpaper = WallpaperScope.opacityOf(context) != null;
+          final isSolid = ref.watch(isMobileViewProvider) && !hasWallpaper;
+          final useAmbientGlass = !hasWallpaper && widget.backgroundColor == null;
           final actionStyle = ref.watch(
             themeSettingProvider.select((state) => state.actionStyle),
           );
-          return Scaffold(
+          final scaffold = Scaffold(
             appBar: _buildAppBar(actionStyle),
             body: body,
             resizeToAvoidBottomInset: true,
-            backgroundColor:
-                widget.backgroundColor ??
-                (isSolid ? context.colorScheme.pageColor : Colors.transparent),
+            backgroundColor: useAmbientGlass
+                ? Colors.transparent
+                : (widget.backgroundColor ??
+                    (isSolid ? context.colorScheme.pageColor : Colors.transparent)),
             floatingActionButton:
                 widget.floatingActionButton ??
                 ValueListenableBuilder<Widget?>(
@@ -438,6 +440,16 @@ class CommonScaffoldState extends State<CommonScaffold> {
                     );
                   },
                 ),
+          );
+          if (!useAmbientGlass) return scaffold;
+          return Stack(
+            fit: StackFit.passthrough,
+            children: [
+              const Positioned.fill(
+                child: LiquidGlassAmbientBackground(),
+              ),
+              scaffold,
+            ],
           );
         },
       ),

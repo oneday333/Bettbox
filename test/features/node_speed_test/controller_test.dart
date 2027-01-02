@@ -21,7 +21,7 @@ class FakeBackend implements NodeSpeedTestBackend {
   Future<SpeedTestState?> download(SpeedTestTask task, String proxy,
       SpeedTestSettings settings, void Function(double) progress) async {
     calls.add(proxy);
-    expect(settings.duration, 5);
+    expect(settings.duration, 3);
     return measure == null ? const SpeedTestState(download: 80e6) : await measure!(task, proxy);
   }
   @override
@@ -155,5 +155,66 @@ void main() {
     ], groupName: 'G');
     expect(controller.valueOf('A').status, NodeSpeedTestStatus.error);
     expect(controller.valueOf('B').status, NodeSpeedTestStatus.done);
+  });
+
+  test('clicking another node immediately interrupts current download and runs new node', () async {
+    final aStarted = Completer<void>();
+    final aStopped = Completer<SpeedTestState>();
+    backend.measure = (task, name) {
+      if (name == 'A') {
+        aStarted.complete();
+        task.bindCancellation(() async {
+          if (!aStopped.isCompleted) {
+            aStopped.complete(const SpeedTestState(download: 999e6));
+          }
+        });
+        return aStopped.future;
+      }
+      return Future.value(const SpeedTestState(download: 66e6));
+    };
+    final runA = controller.testTargets(const [NodeSpeedTestTarget('A', 'A')]);
+    await aStarted.future;
+    // Interrupt A with B without awaiting A first.
+    final runB = controller.testTargets(const [NodeSpeedTestTarget('B', 'B')]);
+    await Future.wait([runA, runB]);
+    expect(backend.calls, ['A', 'B']);
+    // Interrupted A result must not be written as a completed measurement.
+    expect(controller.valueOf('A').status, isNot(NodeSpeedTestStatus.done));
+    expect(controller.valueOf('B').status, NodeSpeedTestStatus.done);
+    expect(controller.valueOf('B').bps, 66e6);
+    expect(tasks.isBusy, isFalse);
+  });
+
+  test('rapid consecutive node clicks only run the latest target', () async {
+    final aStarted = Completer<void>();
+    backend.measure = (task, name) async {
+      if (name == 'A') {
+        aStarted.complete();
+        await task.whenCancelled;
+      }
+      return const SpeedTestState(download: 50e6);
+    };
+    final runA = controller.testTargets(const [NodeSpeedTestTarget('A', 'A')]);
+    await aStarted.future;
+    final runB = controller.testTargets(const [NodeSpeedTestTarget('B', 'B')]);
+    final runC = controller.testTargets(const [NodeSpeedTestTarget('C', 'C')]);
+    await Future.wait([runA, runB, runC]);
+    expect(backend.calls, isNot(contains('B')));
+    expect(backend.calls.last, 'C');
+    expect(controller.valueOf('C').status, NodeSpeedTestStatus.done);
+    expect(tasks.isBusy, isFalse);
+  });
+
+  test('beforeDownload delay is skipped once cancelled by a newer tap', () async {
+    final never = Completer<void>();
+    var delayCompleted = false;
+    final runA = controller.testTargets(
+      const [NodeSpeedTestTarget('A', 'A')],
+      beforeDownload: () => never.future.whenComplete(() { delayCompleted = true; }),
+    );
+    final runB = controller.testTargets(const [NodeSpeedTestTarget('B', 'B')]);
+    await Future.wait([runA, runB]);
+    expect(delayCompleted, isFalse);
+    expect(backend.calls, ['B']);
   });
 }

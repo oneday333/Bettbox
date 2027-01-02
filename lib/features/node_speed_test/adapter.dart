@@ -70,9 +70,13 @@ class NodeSpeedTestCoordinator extends NodeSpeedTestController {
         const {'REJECT', 'REJECT-DROP', 'PASS'}.contains(state.proxyName.toUpperCase())) return null;
     return NodeSpeedTestTarget(proxy.name, state.proxyName);
   }
-  Future<void> testGroupSpeed(List<Proxy> proxies, {String? groupName}) => testTargets(
-    proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(), groupName: groupName ?? '',
-  );
+  Future<void> testGroupSpeed(List<Proxy> proxies,
+          {String? groupName, bool interrupt = true}) =>
+      testTargets(
+        proxies.map(_target).whereType<NodeSpeedTestTarget>().toList(),
+        groupName: groupName ?? '',
+        interrupt: interrupt,
+      );
   Future<void> testSingleProxy(Proxy proxy, {String? testUrl, bool includeDelay = false}) async {
     if (!CustomBuild.nodeSpeedTestEnabled) {
       if (includeDelay) await proxyDelayTest(proxy, testUrl);

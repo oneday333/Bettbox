@@ -103,6 +103,7 @@ const (
 	checkDialerUDPMethod                 Method = "checkDialerUdp"
 	getExternalProvidersMethod           Method = "getExternalProviders"
 	getExternalProviderMethod            Method = "getExternalProvider"
+	getProviderProxiesMethod             Method = "getProviderProxies"
 	getMemoryMethod                      Method = "getMemory"
 	updateGeoDataMethod                  Method = "updateGeoData"
 	updateExternalProviderMethod         Method = "updateExternalProvider"

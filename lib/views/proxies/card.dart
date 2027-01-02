@@ -148,6 +148,7 @@ class ProxyCard extends StatelessWidget {
   final GroupType groupType;
   final ProxyCardType type;
   final String? testUrl;
+  final bool speedTestOnly;
 
   const ProxyCard({
     super.key,
@@ -156,6 +157,7 @@ class ProxyCard extends StatelessWidget {
     required this.proxy,
     required this.groupType,
     required this.type,
+    this.speedTestOnly = false,
   });
 
   Measure get measure => globalState.measure;
@@ -194,10 +196,11 @@ class ProxyCard extends StatelessWidget {
   }
 
   bool _isSelectedProxy(WidgetRef ref) {
-    return ref.watch(
+    final selected = ref.watch(
       getSelectedProxyNameProvider(groupName)
           .select((name) => name == proxy.name),
     );
+    return speedTestOnly ? false : selected;
   }
 
   bool _isComputedMatch(WidgetRef ref) {
@@ -333,7 +336,7 @@ class ProxyCard extends StatelessWidget {
     final delayText = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ProxySpeedText(proxy: proxy),
+        ProxySpeedText(proxy: proxy, alwaysShowAction: speedTestOnly),
         Flexible(
           child: ProxyDelayText(
             proxy: proxy,
@@ -367,12 +370,15 @@ class ProxyCard extends StatelessWidget {
           showMark: isComputedMatch || isSmartPick,
         );
         final baseCard = CommonCard(
-          radius: 20.0,
+          radius: 22.0,
           subtle: true,
           elevated: false,
           clipBehavior: Clip.none,
-          onPressed: () => _changeProxy(ref),
-          onLongPress: hasActions ? () => _openActions(context, ref) : null,
+          onPressed: speedTestOnly
+              ? () => nodeSpeedTestCoordinator.testSingleProxy(proxy)
+              : () => _changeProxy(ref),
+          onLongPress:
+              speedTestOnly ? null : (hasActions ? () => _openActions(context, ref) : null),
           isSelected: isSelected,
           child: Container(
             alignment: Alignment.centerLeft,

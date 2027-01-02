@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/state.dart';
@@ -818,11 +819,21 @@ ProxiesListState proxiesListState(Ref ref) {
   );
   final columns = ref.watch(getProxiesColumnsProvider);
   return ProxiesListState(
-    groups: currentGroups.value,
+    groups: _withAirportSpeedGroup(currentGroups.value, query),
     currentUnfoldSet: currentUnfoldSet,
     proxyCardType: cardType,
     columns: columns,
   );
+}
+
+List<Group> _withAirportSpeedGroup(List<Group> groups, String query) {
+  if (!CustomBuild.nodeSpeedTestEnabled ||
+      groups.isEmpty ||
+      query.trim().isNotEmpty ||
+      groups.any((g) => g.name == kAirportSpeedTestGroupName)) {
+    return groups;
+  }
+  return [...groups, airportSpeedStore.virtualGroup()];
 }
 
 @Riverpod(dependencies: [Query])
@@ -840,7 +851,7 @@ ProxiesTabState proxiesTabState(Ref ref) {
   final sortNum = ref.watch(sortNumProvider);
   final columns = ref.watch(getProxiesColumnsProvider);
   return ProxiesTabState(
-    groups: currentGroups.value,
+    groups: _withAirportSpeedGroup(currentGroups.value, query),
     currentGroupName: currentGroupName,
     proxiesSortType: vm2.a,
     proxyCardType: vm2.b,

@@ -214,7 +214,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
 
     final opacity = WallpaperBackdrop.navBarOpacityOf(context);
     final navColor = navBarBodyColor(colorScheme)
-        .withValues(alpha: opacity ?? 0.96);
+        .withValues(alpha: opacity ?? (isLight ? 0.86 : 0.82));
     final shadowStrength = isLight ? 1.0 : 3.0;
 
     const itemTextStyle = TextStyle(
@@ -410,9 +410,17 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
                         decoration: ShapeDecoration(
                           color: navColor,
                           shape: barShape.copyWith(
-                            side: opacity == null || opacity == 1
-                                ? const BorderSide(color: Colors.transparent)
-                                : WallpaperScope.borderSideOf(colorScheme),
+                            side: opacity == null
+                                ? BorderSide(
+                                    color: Colors.white.withValues(
+                                      alpha: isLight ? 0.72 : 0.12,
+                                    ),
+                                  )
+                                : (opacity == 1
+                                    ? const BorderSide(
+                                        color: Colors.transparent,
+                                      )
+                                    : WallpaperScope.borderSideOf(colorScheme)),
                           ),
                         ),
                         child: Stack(

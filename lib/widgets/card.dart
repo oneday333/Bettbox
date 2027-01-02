@@ -291,6 +291,14 @@ class CommonCard extends StatelessWidget {
     if (!isSelected && WallpaperScope.translucencyOf(context) != null) {
       return WallpaperScope.borderSideOf(colorScheme);
     }
+    if (!isSelected && WallpaperScope.translucencyOf(context) == null) {
+      final isLightGlass = colorScheme.brightness == Brightness.light;
+      return BorderSide(
+        color: Colors.white.withValues(alpha: isLightGlass ? 0.72 : 0.11),
+        width: 1.0,
+        strokeAlign: BorderSide.strokeAlignInside,
+      );
+    }
     final isLight = colorScheme.brightness == Brightness.light;
     if (elevated && !isSelected && !subtle && _allowsShadows(isLight)) {
       return BorderSide.none;
@@ -328,7 +336,12 @@ class CommonCard extends StatelessWidget {
         ? base
         : Color.alphaBlend(colorScheme.primary.withValues(alpha: tint), base);
     final opacity = WallpaperScope.translucencyOf(context);
-    if (opacity == null) return color;
+    if (opacity == null) {
+      // Glass-like translucent surface over the ambient gradient without
+      // paying for per-card BackdropFilter sampling.
+      final isLight = colorScheme.brightness == Brightness.light;
+      return color.withValues(alpha: isLight ? 0.74 : 0.64);
+    }
     return color.withValues(alpha: opacity);
   }
 

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/widgets/airport_panel.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
@@ -191,7 +193,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     for (var i = 0; i < groups.length; i++) {
       final group = groups[i];
       final rowCount = widget.currentUnfoldSet.contains(group.name)
-          ? (group.all.length / widget.columns).ceil()
+          ? (_nodeCountOf(group) / widget.columns).ceil()
           : 0;
       final extent = headerExtent + rowCount * rowExtent;
       if (offset < start + extent) {
@@ -262,7 +264,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       }
       final isExpand = widget.currentUnfoldSet.contains(group.name);
       final rowCount = isExpand
-          ? (group.all.length / widget.columns).ceil()
+          ? (_nodeCountOf(group) / widget.columns).ceil()
           : 0;
       targetOffset += headerHeight + 8.0 + rowCount * (itemHeight + 8.0);
     }
@@ -348,12 +350,25 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     );
   }
 
+  int _nodeCountOf(Group group) =>
+      group.name == kAirportSpeedTestGroupName
+          ? airportSpeedStore.selectedProxies.length
+          : group.all.length;
+
   Widget _buildGroupSliver(
     Group group,
     double headerHeight,
     double itemHeight,
     bool autoStickyHeader,
   ) {
+    if (CustomBuild.nodeSpeedTestEnabled &&
+        group.name == kAirportSpeedTestGroupName) {
+      return _buildAirportSpeedSliver(
+        group,
+        headerHeight,
+        autoStickyHeader,
+      );
+    }
     final isExpand = widget.currentUnfoldSet.contains(group.name);
     final cacheKey = (
       isExpand,
@@ -417,6 +432,72 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     );
     _sliverCache[group.name] = (group, cacheKey, sliver);
     return sliver;
+  }
+
+  Widget _buildAirportSpeedSliver(
+    Group group,
+    double headerHeight,
+    bool autoStickyHeader,
+  ) {
+    final isExpand = widget.currentUnfoldSet.contains(group.name);
+    final isTranslucent = WallpaperScope.translucencyOf(context) != null;
+    return SliverPadding(
+      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 0),
+      sliver: SliverStickyHeader(
+        key: ValueKey('group_${group.name}'),
+        pinned: autoStickyHeader,
+        spacing: 8,
+        pinnedInset: _pinnedInset,
+        headerRadius: 16,
+        pinnedShadow: isTranslucent
+            ? null
+            : BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: context.colorScheme.brightness == Brightness.light
+                      ? 0.10
+                      : 0.32,
+                ),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+        pinnedFade: isTranslucent ? 36 : 0,
+        header: SizedBox(
+          height: headerHeight,
+          child: ListenableBuilder(
+            listenable: airportSpeedStore,
+            builder: (context, _) => _GroupHeader(
+              key: const ValueKey('header_airport_speed'),
+              group: group.copyWith(
+                all: airportSpeedStore.selectedProxies,
+              ),
+              isExpand: isExpand,
+              onToggle: () => _handleToggle(group.name),
+              cardType: widget.cardType,
+              columns: widget.columns,
+              onScrollToSelected: null,
+            ),
+          ),
+        ),
+        sliver: isExpand
+            ? SliverMainAxisGroup(
+                slivers: [
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 4, bottom: 8),
+                      child: AirportSelectorBar(horizontalMargin: 0),
+                    ),
+                  ),
+                  AirportNodesSliver(
+                    columns: widget.columns,
+                    cardType: widget.cardType,
+                    horizontalPadding: 0,
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                ],
+              )
+            : const SliverToBoxAdapter(child: SizedBox.shrink()),
+      ),
+    );
   }
 
   @override
@@ -521,7 +602,7 @@ class _GroupHeader extends ConsumerWidget {
     final labelLightStyle = textTheme.labelMedium?.toLight;
 
     return CommonCard(
-      radius: 20.0,
+      radius: 22.0,
       subtle: true,
       elevated: false,
       type: CommonCardType.filled,
@@ -671,6 +752,13 @@ class _GroupHeader extends ConsumerWidget {
   }
 
   Future<void> _delayTest(BuildContext context) async {
+    if (group.name == kAirportSpeedTestGroupName) {
+      await delayTest(
+        airportSpeedStore.selectedProxies,
+        groupName: group.name,
+      );
+      return;
+    }
     final currentGroups = globalState.appController.getCurrentGroups();
     final targetGroup = currentGroups.getGroup(group.name) ?? group;
     await delayTest(
@@ -681,6 +769,13 @@ class _GroupHeader extends ConsumerWidget {
   }
 
   Future<void> _speedTest() async {
+    if (group.name == kAirportSpeedTestGroupName) {
+      await nodeSpeedTestCoordinator.testGroupSpeed(
+        airportSpeedStore.selectedProxies,
+        groupName: group.name,
+      );
+      return;
+    }
     final currentGroups = globalState.appController.getCurrentGroups();
     final targetGroup = currentGroups.getGroup(group.name) ?? group;
     await nodeSpeedTestCoordinator.testGroupSpeed(

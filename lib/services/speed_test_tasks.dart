@@ -9,6 +9,7 @@ class SpeedTestTask {
   final String id;
   final SpeedTestTaskKind kind;
   final _finished = Completer<void>();
+  final _cancelledCompleter = Completer<void>();
   Future<void> Function()? _cancelRequest;
   Future<void>? _cancelling;
   bool _cancelled = false;
@@ -16,12 +17,21 @@ class SpeedTestTask {
   String? requestId;
   bool get isCancelled => _cancelled;
   Future<void> get finished => _finished.future;
+  Future<void> get whenCancelled => _cancelledCompleter.future;
   String nextRequest() => requestId = '$id-${++_requestSerial}';
-  void bindCancellation(Future<void> Function()? cancel) { _cancelRequest = cancel; }
+  void bindCancellation(Future<void> Function()? cancel) {
+    _cancelRequest = cancel;
+    if (cancel != null && _cancelled) {
+      _cancelling ??= cancel();
+    }
+  }
   Future<void> cancel() {
+    if (!_cancelledCompleter.isCompleted) _cancelledCompleter.complete();
     if (_finished.isCompleted) return Future<void>.value();
     _cancelled = true;
-    return _cancelling ??= _cancelRequest?.call() ?? Future<void>.value();
+    final request = _cancelRequest;
+    if (request == null) return Future<void>.value();
+    return _cancelling ??= request();
   }
 }
 

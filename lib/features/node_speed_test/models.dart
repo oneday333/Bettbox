@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 enum NodeSpeedTestStatus { idle, testing, done, error }
 
+const int nodeSpeedTestDurationSeconds = 3;
+const String kAirportSpeedTestGroupName = '⚡ 测速';
+
 @immutable
 class NodeSpeedTestValue {
   const NodeSpeedTestValue({this.status = NodeSpeedTestStatus.idle, this.bps = 0});

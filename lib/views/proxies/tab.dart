@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/customization/build_config.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/widgets/airport_panel.dart';
 import 'package:bett_box/models/config.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
@@ -100,6 +102,13 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
 
   Future<void> delayTestCurrentGroup() async {
     final currentGroupName = globalState.appController.getCurrentGroupName();
+    if (currentGroupName == kAirportSpeedTestGroupName) {
+      await delayTest(
+        airportSpeedStore.selectedProxies,
+        groupName: currentGroupName,
+      );
+      return;
+    }
     final currentState = _keyMap[currentGroupName]?.currentState;
     final currentGroups = globalState.appController.getCurrentGroups();
     final group = currentGroups.getGroup(currentGroupName ?? '');
@@ -112,6 +121,13 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
 
   Future<void> speedTestCurrentGroup() async {
     final currentGroupName = globalState.appController.getCurrentGroupName();
+    if (currentGroupName == kAirportSpeedTestGroupName) {
+      await nodeSpeedTestCoordinator.testGroupSpeed(
+        airportSpeedStore.selectedProxies,
+        groupName: kAirportSpeedTestGroupName,
+      );
+      return;
+    }
     final currentState = _keyMap[currentGroupName]?.currentState;
     final currentGroups = globalState.appController.getCurrentGroups();
     final group = currentGroups.getGroup(currentGroupName ?? '');
@@ -235,7 +251,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     if (groupIndex == null) {
       return;
     }
-    final currentGroups = appController.getCurrentGroups();
+    final currentGroups = ref.read(proxiesTabStateProvider).groups;
     if (groupIndex < 0 || groupIndex >= currentGroups.length) {
       return;
     }
@@ -517,6 +533,13 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
 
   @override
   Widget build(BuildContext context) {
+    if (CustomBuild.nodeSpeedTestEnabled &&
+        widget.group.name == kAirportSpeedTestGroupName) {
+      return AirportSpeedTestPanel(
+        columns: widget.columns,
+        cardType: widget.cardType,
+      );
+    }
     ref.watch(themeSettingProvider.select((state) => state.textScale));
     final isMobileView = ref.watch(isMobileViewProvider);
     final sortedProxies = ref.watch(

@@ -28,14 +28,14 @@ class GroupSpeedTestButton extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([nodeSpeedTestCoordinator, speedTestTasks]),
       builder: (context, _) {
-        final isBatchRunning = speedTestTasks.isBusy;
+        final isExternalBusy = speedTestTasks.isBusy && !nodeSpeedTestCoordinator.isRunning;
         final isTestingThisGroup = nodeSpeedTestCoordinator.isTestingGroup(
           groupName,
         );
         final enabled = groupName.isNotEmpty;
         Future<void> handlePress() async {
           if (isTestingThisGroup) { await nodeSpeedTestCoordinator.cancel(); return; }
-          if (isBatchRunning) { globalState.showNotifier(speedTestBusyText); return; }
+          if (isExternalBusy) { globalState.showNotifier(speedTestBusyText); return; }
           await onPressed();
         }
 
