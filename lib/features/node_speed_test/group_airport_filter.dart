@@ -154,23 +154,25 @@ class GroupAirportFilterStore extends ChangeNotifier {
       _cache.remove(key);
       return proxies;
     }
+    // Group.all returns a fresh EqualUnmodifiableListView wrapper per access,
+    // so compare backing element references instead of list identity.
+    final cached = _cache[key];
+    if (cached != null &&
+        identical(cached.rawRef, raw) &&
+        _sameProxyElements(cached.source, proxies)) {
+      return cached.result;
+    }
     final active = raw.where(_catalogIds.contains).toSet();
     if (active.isEmpty) {
       _cache.remove(key);
       return proxies;
-    }
-    final cached = _cache[key];
-    if (cached != null &&
-        identical(cached.source, proxies) &&
-        setEquals(cached.ids, active)) {
-      return cached.result;
     }
     final filtered = <Proxy>[
       for (final proxy in proxies)
         if (_matchesAirports(proxy.name, active)) proxy,
     ];
     final result = filtered.isEmpty ? proxies : filtered;
-    _cache[key] = _FilterCacheEntry(proxies, active, result);
+    _cache[key] = _FilterCacheEntry(proxies, raw, active, result);
     return result;
   }
 
@@ -257,10 +259,19 @@ class GroupAirportFilterStore extends ChangeNotifier {
   }
 }
 
+bool _sameProxyElements(List<Proxy> a, List<Proxy> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!identical(a[i], b[i])) return false;
+  }
+  return true;
+}
+
 class _FilterCacheEntry {
-  const _FilterCacheEntry(this.source, this.ids, this.result);
+  const _FilterCacheEntry(this.source, this.rawRef, this.ids, this.result);
 
   final List<Proxy> source;
+  final List<String> rawRef;
   final Set<String> ids;
   final List<Proxy> result;
 }

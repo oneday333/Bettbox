@@ -92,12 +92,13 @@ void main() {
         expect(store.selectedLabels('香港', profileId: 'p1'), ['甲机场']);
 
         // Unedited sibling group remains untouched.
+        final siblingAll = groups[1].all;
         final other = store.filterProxies(
           '手动选择',
-          groups[1].all,
+          siblingAll,
           profileId: 'p1',
         );
-        expect(identical(other, groups[1].all), isTrue);
+        expect(identical(other, siblingAll), isTrue);
       },
     );
 
@@ -131,12 +132,9 @@ void main() {
         expect(identical(hk, hkCached), isTrue);
 
         store.clearFilter('香港', profileId: 'p1');
-        final cleared = store.filterProxies(
-          '香港',
-          groups[0].all,
-          profileId: 'p1',
-        );
-        expect(identical(cleared, groups[0].all), isTrue);
+        final fullHk = groups[0].all;
+        final cleared = store.filterProxies('香港', fullHk, profileId: 'p1');
+        expect(identical(cleared, fullHk), isTrue);
       },
     );
 
@@ -147,10 +145,11 @@ void main() {
       expect(store.hasFilter('香港', profileId: 'p2'), isFalse);
       store.setSelectedAirports('香港', ['bundle:unknown'], profileId: 'p2');
       expect(store.hasFilter('香港', profileId: 'p2'), isFalse);
+      final p2All = groups[0].all;
       expect(
         identical(
-          store.filterProxies('香港', groups[0].all, profileId: 'p2'),
-          groups[0].all,
+          store.filterProxies('香港', p2All, profileId: 'p2'),
+          p2All,
         ),
         isTrue,
       );
