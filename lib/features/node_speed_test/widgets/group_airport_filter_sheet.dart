@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bett_box/common/common.dart';
+import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/widgets/widgets.dart';
@@ -114,7 +115,6 @@ class GroupAirportFilterBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileId = ref.watch(currentProfileIdProvider);
-    final profileId = ref.watch(currentProfileIdProvider);
     return ListenableBuilder(
       listenable: Listenable.merge([
         groupAirportFilterStore,
@@ -141,9 +141,7 @@ class GroupAirportFilterBanner extends ConsumerWidget {
           decoration: BoxDecoration(
             color: scheme.primaryContainer.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: scheme.primary.withValues(alpha: 0.22),
-            ),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.22)),
           ),
           child: Row(
             children: [
@@ -163,10 +161,8 @@ class GroupAirportFilterBanner extends ConsumerWidget {
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => showGroupAirportFilterSheet(
-                  context,
-                  groupName: groupName,
-                ),
+                onTap: () =>
+                    showGroupAirportFilterSheet(context, groupName: groupName),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -206,10 +202,7 @@ class GroupAirportFilterBanner extends ConsumerWidget {
 }
 
 class GroupAirportFilterSheetBody extends ConsumerStatefulWidget {
-  const GroupAirportFilterSheetBody({
-    super.key,
-    required this.groupName,
-  });
+  const GroupAirportFilterSheetBody({super.key, required this.groupName});
 
   final String groupName;
 
@@ -343,9 +336,7 @@ class _GroupAirportFilterSheetBodyState
                     onPressed: candidates.isEmpty
                         ? null
                         : () => setState(() {
-                            _draft = {
-                              for (final c in candidates) c.option.id,
-                            };
+                            _draft = {for (final c in candidates) c.option.id};
                           }),
                     child: Text(_isFilterZh ? '全选' : 'Select all'),
                   ),
@@ -408,8 +399,7 @@ class _GroupAirportFilterSheetBodyState
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       option.label,
@@ -470,4 +460,3 @@ class _GroupAirportFilterSheetBodyState
     );
   }
 }
-

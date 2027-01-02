@@ -201,8 +201,7 @@ class NodeSpeedTestController extends ChangeNotifier {
     } finally {
       for (final name in touched) {
         if (valueOf(name).isTesting) {
-          _values[name] =
-              previous?[name] ?? const NodeSpeedTestValue();
+          _values[name] = previous?[name] ?? const NodeSpeedTestValue();
         }
       }
       if (identical(_task, task)) {

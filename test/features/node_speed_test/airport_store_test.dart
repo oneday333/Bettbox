@@ -186,56 +186,62 @@ void main() {
     expect(store.selectedProxies.single.name, 'nodeA');
   });
 
-  test('bundle members with null prefix use derived bundlePrefixOf label prefix', () async {
-    // Mirrors bundles.dart: prefix = member.prefix ?? bundlePrefixOf(label).
-    expect(bundleDefaultPrefixOf('奶昔机场 官方'), '奶昔');
-    expect(bundleDefaultPrefixOf('Nexitally Cloud'), 'Nexitally');
-    final groups = [
-      _group('手动选择', [
-        _p('[ 奶昔 ] - HK 01'),
-        _p('[ 奶昔 ] - JP 01'),
-        _p('[ Nexitally ] - US 01'),
-      ]),
-    ];
-    final profile = Profile(
-      id: 'p-bundle',
-      label: '合并订阅',
-      autoUpdateDuration: const Duration(days: 1),
-      bundle: const ProfileBundle(
-        members: [
-          BundleMember(id: 'm1'),
-          BundleMember(id: 'm2'),
+  test(
+    'bundle members with null prefix use derived bundlePrefixOf label prefix',
+    () async {
+      // Mirrors bundles.dart: prefix = member.prefix ?? bundlePrefixOf(label).
+      expect(bundleDefaultPrefixOf('奶昔机场 官方'), '奶昔');
+      expect(bundleDefaultPrefixOf('Nexitally Cloud'), 'Nexitally');
+      final groups = [
+        _group('手动选择', [
+          _p('[ 奶昔 ] - HK 01'),
+          _p('[ 奶昔 ] - JP 01'),
+          _p('[ Nexitally ] - US 01'),
+        ]),
+      ];
+      final profile = Profile(
+        id: 'p-bundle',
+        label: '合并订阅',
+        autoUpdateDuration: const Duration(days: 1),
+        bundle: const ProfileBundle(
+          members: [
+            BundleMember(id: 'm1'),
+            BundleMember(id: 'm2'),
+          ],
+        ),
+      );
+      final store = AirportSpeedStore();
+      await store.load(
+        groups: groups,
+        profile: profile,
+        allProfiles: [
+          Profile(
+            id: 'm1',
+            label: '奶昔机场',
+            autoUpdateDuration: const Duration(days: 1),
+          ),
+          Profile(
+            id: 'm2',
+            label: 'Nexitally 专线',
+            autoUpdateDuration: const Duration(days: 1),
+          ),
         ],
-      ),
-    );
-    final store = AirportSpeedStore();
-    await store.load(
-      groups: groups,
-      profile: profile,
-      allProfiles: [
-        Profile(
-          id: 'm1',
-          label: '奶昔机场',
-          autoUpdateDuration: const Duration(days: 1),
-        ),
-        Profile(
-          id: 'm2',
-          label: 'Nexitally 专线',
-          autoUpdateDuration: const Duration(days: 1),
-        ),
-      ],
-      providers: const [],
-      loadProviderNodes: (_) async => const [],
-    );
-    expect(store.options, hasLength(2));
-    expect(store.options[0].label, '奶昔机场');
-    expect(store.options[0].count, 2);
-    expect(store.selectedProxies.map((e) => e.name), contains('[ 奶昔 ] - HK 01'));
-    store.select(store.options[1].id);
-    expect(store.selectedProxies.map((e) => e.name).toList(), [
-      '[ Nexitally ] - US 01',
-    ]);
-  });
+        providers: const [],
+        loadProviderNodes: (_) async => const [],
+      );
+      expect(store.options, hasLength(2));
+      expect(store.options[0].label, '奶昔机场');
+      expect(store.options[0].count, 2);
+      expect(
+        store.selectedProxies.map((e) => e.name),
+        contains('[ 奶昔 ] - HK 01'),
+      );
+      store.select(store.options[1].id);
+      expect(store.selectedProxies.map((e) => e.name).toList(), [
+        '[ Nexitally ] - US 01',
+      ]);
+    },
+  );
 
   test('virtual group has expected name and Selector type', () {
     final group = AirportSpeedStore.virtualGroup();

@@ -253,9 +253,7 @@ class AirportSpeedStore extends ChangeNotifier {
       providers: providers,
       allProfiles: allProfiles,
     );
-    if (!force &&
-        _inFlightLoad != null &&
-        _inFlightSignature == signature) {
+    if (!force && _inFlightLoad != null && _inFlightSignature == signature) {
       return _inFlightLoad!;
     }
     if (!force && _lastSignature == signature && _lastGroups != null) {
@@ -266,19 +264,20 @@ class AirportSpeedStore extends ChangeNotifier {
     loading = true;
     notifyListeners();
     late final Future<void> tracked;
-    tracked = _runLoad(
-      serial: serial,
-      groups: groups,
-      profile: profile,
-      allProfiles: allProfiles,
-      providers: providers,
-      loadProviderNodes: loadProviderNodes,
-    ).whenComplete(() {
-      if (identical(_inFlightLoad, tracked)) {
-        _inFlightLoad = null;
-        _inFlightSignature = null;
-      }
-    });
+    tracked =
+        _runLoad(
+          serial: serial,
+          groups: groups,
+          profile: profile,
+          allProfiles: allProfiles,
+          providers: providers,
+          loadProviderNodes: loadProviderNodes,
+        ).whenComplete(() {
+          if (identical(_inFlightLoad, tracked)) {
+            _inFlightLoad = null;
+            _inFlightSignature = null;
+          }
+        });
     _inFlightLoad = tracked;
     _inFlightSignature = signature;
     return tracked;

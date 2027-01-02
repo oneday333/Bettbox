@@ -81,10 +81,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
     if (!persist) return;
     try {
       final prefs = await Preferences().sharedPreferencesCompleter.future;
-      await prefs?.setString(
-        _kFilterPrefsKey,
-        jsonEncode(_selections),
-      );
+      await prefs?.setString(_kFilterPrefsKey, jsonEncode(_selections));
     } catch (_) {}
   }
 
@@ -117,10 +114,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
   List<AirportSpeedOption>? _lastOptionsRef;
 
   Set<String> rawSelectedIds(String groupName, {String? profileId}) {
-    final ids = _selections[groupAirportFilterKey(
-      profileId,
-      groupName,
-    )];
+    final ids = _selections[groupAirportFilterKey(profileId, groupName)];
     return ids == null ? <String>{} : Set<String>.of(ids);
   }
 
@@ -143,10 +137,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
   }
 
   int filterSignatureOf(String groupName, {String? profileId}) {
-    final raw = _selections[groupAirportFilterKey(
-      profileId,
-      groupName,
-    )];
+    final raw = _selections[groupAirportFilterKey(profileId, groupName)];
     return Object.hash(catalogVersion, raw?.join('\u0001').hashCode ?? 0);
   }
 

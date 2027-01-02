@@ -27,16 +27,8 @@ Future<AirportSpeedStore> _loadedSource(List<Group> groups) async {
       ),
     ),
     allProfiles: const [
-      Profile(
-        id: 'm1',
-        label: '甲机场',
-        autoUpdateDuration: Duration(days: 1),
-      ),
-      Profile(
-        id: 'm2',
-        label: '乙机场',
-        autoUpdateDuration: Duration(days: 1),
-      ),
+      Profile(id: 'm1', label: '甲机场', autoUpdateDuration: Duration(days: 1)),
+      Profile(id: 'm2', label: '乙机场', autoUpdateDuration: Duration(days: 1)),
     ],
     providers: const [],
     loadProviderNodes: (_) async => const [],
@@ -46,9 +38,7 @@ Future<AirportSpeedStore> _loadedSource(List<Group> groups) async {
 }
 
 String _optionId(GroupAirportFilterStore store, String label) {
-  return store.source.options
-      .firstWhere((option) => option.label == label)
-      .id;
+  return store.source.options.firstWhere((option) => option.label == label).id;
 }
 
 void main() {
@@ -87,50 +77,68 @@ void main() {
       expect(store.hasFilter('香港', profileId: 'p1'), isFalse);
     });
 
-    test('single airport filter intersects with group nodes and keeps order', () {
-      final aId = _optionId(store, '甲机场');
-      store.setSelectedAirports('香港', [aId], profileId: 'p1');
+    test(
+      'single airport filter intersects with group nodes and keeps order',
+      () {
+        final aId = _optionId(store, '甲机场');
+        store.setSelectedAirports('香港', [aId], profileId: 'p1');
 
-      expect(store.hasFilter('香港', profileId: 'p1'), isTrue);
-      final hk = store.filterProxies('香港', groups[0].all, profileId: 'p1');
-      expect(hk.map((p) => p.name).toList(), [
-        '[ A机场 ] - HK-1',
-        '[ A机场 ] - HK-3',
-      ]);
-      expect(store.selectedLabels('香港', profileId: 'p1'), ['甲机场']);
+        expect(store.hasFilter('香港', profileId: 'p1'), isTrue);
+        final hk = store.filterProxies('香港', groups[0].all, profileId: 'p1');
+        expect(hk.map((p) => p.name).toList(), [
+          '[ A机场 ] - HK-1',
+          '[ A机场 ] - HK-3',
+        ]);
+        expect(store.selectedLabels('香港', profileId: 'p1'), ['甲机场']);
 
-      // Unedited sibling group remains untouched.
-      final other = store.filterProxies('手动选择', groups[1].all, profileId: 'p1');
-      expect(identical(other, groups[1].all), isTrue);
-    });
+        // Unedited sibling group remains untouched.
+        final other = store.filterProxies(
+          '手动选择',
+          groups[1].all,
+          profileId: 'p1',
+        );
+        expect(identical(other, groups[1].all), isTrue);
+      },
+    );
 
-    test('multi-select unions selected airports; candidates count in-group only', () {
-      final aId = _optionId(store, '甲机场');
-      final bId = _optionId(store, '乙机场');
+    test(
+      'multi-select unions selected airports; candidates count in-group only',
+      () {
+        final aId = _optionId(store, '甲机场');
+        final bId = _optionId(store, '乙机场');
 
-      final candidates = store.candidatesForGroup(groups[0].all);
-      expect(candidates.length, 2);
-      expect(candidates[0].inGroupCount, 2);
-      expect(candidates[1].inGroupCount, 1);
+        final candidates = store.candidatesForGroup(groups[0].all);
+        expect(candidates.length, 2);
+        expect(candidates[0].inGroupCount, 2);
+        expect(candidates[1].inGroupCount, 1);
 
-      // Pass in reverse click order: output must keep group order and label
-      // list must follow catalog order.
-      store.setSelectedAirports('香港', [bId, aId], profileId: 'p1');
-      final hk = store.filterProxies('香港', groups[0].all, profileId: 'p1');
-      expect(hk.map((p) => p.name).toList(), [
-        '[ A机场 ] - HK-1',
-        '[ B机场 ] - HK-2',
-        '[ A机场 ] - HK-3',
-      ]);
-      expect(store.selectedLabels('香港', profileId: 'p1'), ['甲机场', '乙机场']);
+        // Pass in reverse click order: output must keep group order and label
+        // list must follow catalog order.
+        store.setSelectedAirports('香港', [bId, aId], profileId: 'p1');
+        final hk = store.filterProxies('香港', groups[0].all, profileId: 'p1');
+        expect(hk.map((p) => p.name).toList(), [
+          '[ A机场 ] - HK-1',
+          '[ B机场 ] - HK-2',
+          '[ A机场 ] - HK-3',
+        ]);
+        expect(store.selectedLabels('香港', profileId: 'p1'), ['甲机场', '乙机场']);
 
-      final hkCached = store.filterProxies('香港', groups[0].all, profileId: 'p1');
-      expect(identical(hk, hkCached), isTrue);
+        final hkCached = store.filterProxies(
+          '香港',
+          groups[0].all,
+          profileId: 'p1',
+        );
+        expect(identical(hk, hkCached), isTrue);
 
-      store.clearFilter('香港', profileId: 'p1');
-      final cleared = store.filterProxies('香港', groups[0].all, profileId: 'p1');
-      expect(identical(cleared, groups[0].all), isTrue);
-    });
+        store.clearFilter('香港', profileId: 'p1');
+        final cleared = store.filterProxies(
+          '香港',
+          groups[0].all,
+          profileId: 'p1',
+        );
+        expect(identical(cleared, groups[0].all), isTrue);
+      },
+    );
 
     test('profile isolation and stale/empty matches never blank out group', () {
       final aId = _optionId(store, '甲机场');
