@@ -526,13 +526,6 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
 
   Future<void> _startOwned(SpeedTestTask task) async {
     if (task.isCancelled || !mounted) return;
-    if (await utils.isCellularNetwork()) {
-      final res = await globalState.showMessage(
-        message: TextSpan(text: appLocalizations.speedTestMobileDataTip),
-        confirmText: appLocalizations.speedTestStart,
-      );
-      if (res != true || task.isCancelled || !mounted) return;
-    }
     final isStart = ref.read(runTimeProvider) != null;
     final proxy = _requestProxy();
     final settings = _settings;

@@ -5,13 +5,11 @@ import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/common/app_localizations.dart';
 import 'package:bett_box/common/speed_test_store.dart';
-import 'package:bett_box/common/utils.dart' show utils, UtilsNetwork;
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/services/native_speed_test.dart';
 import 'package:bett_box/services/speed_test_tasks.dart';
 import 'package:bett_box/state.dart';
 import 'package:bett_box/views/proxies/common.dart' show proxyDelayTest;
-import 'package:flutter/material.dart' show TextSpan;
 import 'package:intl/intl.dart';
 
 import 'controller.dart';
@@ -25,14 +23,7 @@ class _NativeNodeSpeedTestBackend implements NodeSpeedTestBackend {
   @override
   bool get isCoreRunning => globalState.appState.runTime != null;
   @override
-  Future<bool> confirmMobileData() async {
-    if (!await utils.isCellularNetwork()) return true;
-    return await globalState.showMessage(
-          message: TextSpan(text: appLocalizations.speedTestMobileDataTip),
-          confirmText: appLocalizations.speedTestStart,
-        ) ==
-        true;
-  }
+  Future<bool> confirmMobileData() async => true;
 
   @override
   Future<SpeedTestSettings> loadSettings() async =>
