@@ -9,7 +9,9 @@ void applyDownloadSpeedSort(WidgetRef ref) {
       ProxiesSortType.downloadSpeed) {
     return;
   }
-  ref.read(proxiesStyleSettingProvider.notifier).updateState(
-    (state) => state.copyWith(sortType: ProxiesSortType.downloadSpeed),
-  );
+  ref
+      .read(proxiesStyleSettingProvider.notifier)
+      .updateState(
+        (state) => state.copyWith(sortType: ProxiesSortType.downloadSpeed),
+      );
 }

@@ -14,6 +14,8 @@ _DelayStats _$DelayStatsFromJson(Map<String, dynamic> json) => _DelayStats(
   swing: (json['swing'] as num?)?.toInt() ?? -1,
   spikeRate: (json['spike-rate'] as num?)?.toDouble() ?? -1,
   score: (json['score'] as num?)?.toInt() ?? -1,
+  speedMeasured: json['speed-measured'] as bool? ?? false,
+  speedBps: (json['speed-bps'] as num?)?.toDouble() ?? 0,
 );
 
 Map<String, dynamic> _$DelayStatsToJson(_DelayStats instance) =>
@@ -25,6 +27,8 @@ Map<String, dynamic> _$DelayStatsToJson(_DelayStats instance) =>
       'swing': instance.swing,
       'spike-rate': instance.spikeRate,
       'score': instance.score,
+      'speed-measured': instance.speedMeasured,
+      'speed-bps': instance.speedBps,
     };
 
 _DelayHistory _$DelayHistoryFromJson(Map<String, dynamic> json) =>

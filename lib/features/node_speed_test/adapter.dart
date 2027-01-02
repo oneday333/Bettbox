@@ -134,6 +134,7 @@ class NodeSpeedTestCoordinator extends NodeSpeedTestController {
     );
     if (completed) onCompleted?.call();
   }
+
   Future<void> testSingleProxy(
     Proxy proxy, {
     String? testUrl,

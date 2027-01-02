@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DelayStats {
 
- int get samples; int get tests; double get availability; int get median; int get swing;@JsonKey(name: 'spike-rate') double get spikeRate; int get score;
+ int get samples; int get tests; double get availability; int get median; int get swing;@JsonKey(name: 'spike-rate') double get spikeRate; int get score;@JsonKey(name: 'speed-measured') bool get speedMeasured;@JsonKey(name: 'speed-bps') double get speedBps;
 /// Create a copy of DelayStats
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $DelayStatsCopyWith<DelayStats> get copyWith => _$DelayStatsCopyWithImpl<DelaySt
 @override
 bool operator ==(Object other) {
   final _this = this as DelayStats;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DelayStats&&(identical(other.samples, _this.samples) || other.samples == _this.samples)&&(identical(other.tests, _this.tests) || other.tests == _this.tests)&&(identical(other.availability, _this.availability) || other.availability == _this.availability)&&(identical(other.median, _this.median) || other.median == _this.median)&&(identical(other.swing, _this.swing) || other.swing == _this.swing)&&(identical(other.spikeRate, _this.spikeRate) || other.spikeRate == _this.spikeRate)&&(identical(other.score, _this.score) || other.score == _this.score));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DelayStats&&(identical(other.samples, _this.samples) || other.samples == _this.samples)&&(identical(other.tests, _this.tests) || other.tests == _this.tests)&&(identical(other.availability, _this.availability) || other.availability == _this.availability)&&(identical(other.median, _this.median) || other.median == _this.median)&&(identical(other.swing, _this.swing) || other.swing == _this.swing)&&(identical(other.spikeRate, _this.spikeRate) || other.spikeRate == _this.spikeRate)&&(identical(other.score, _this.score) || other.score == _this.score)&&(identical(other.speedMeasured, _this.speedMeasured) || other.speedMeasured == _this.speedMeasured)&&(identical(other.speedBps, _this.speedBps) || other.speedBps == _this.speedBps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as DelayStats;
-  return Object.hash(runtimeType,_this.samples,_this.tests,_this.availability,_this.median,_this.swing,_this.spikeRate,_this.score);
+  return Object.hash(runtimeType,_this.samples,_this.tests,_this.availability,_this.median,_this.swing,_this.spikeRate,_this.score,_this.speedMeasured,_this.speedBps);
 }
 
 @override
 String toString() {
   final _this = this as DelayStats;
-  return 'DelayStats(samples: ${_this.samples}, tests: ${_this.tests}, availability: ${_this.availability}, median: ${_this.median}, swing: ${_this.swing}, spikeRate: ${_this.spikeRate}, score: ${_this.score})';
+  return 'DelayStats(samples: ${_this.samples}, tests: ${_this.tests}, availability: ${_this.availability}, median: ${_this.median}, swing: ${_this.swing}, spikeRate: ${_this.spikeRate}, score: ${_this.score}, speedMeasured: ${_this.speedMeasured}, speedBps: ${_this.speedBps})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $DelayStatsCopyWith<$Res>  {
   factory $DelayStatsCopyWith(DelayStats value, $Res Function(DelayStats) _then) = _$DelayStatsCopyWithImpl;
 @useResult
 $Res call({
- int samples, int tests, double availability, int median, int swing,@JsonKey(name: 'spike-rate') double spikeRate, int score
+ int samples, int tests, double availability, int median, int swing,@JsonKey(name: 'spike-rate') double spikeRate, int score,@JsonKey(name: 'speed-measured') bool speedMeasured,@JsonKey(name: 'speed-bps') double speedBps
 });
 
 
@@ -71,7 +71,7 @@ class _$DelayStatsCopyWithImpl<$Res>
 
 /// Create a copy of DelayStats
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? samples = null,Object? tests = null,Object? availability = null,Object? median = null,Object? swing = null,Object? spikeRate = null,Object? score = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? samples = null,Object? tests = null,Object? availability = null,Object? median = null,Object? swing = null,Object? spikeRate = null,Object? score = null,Object? speedMeasured = null,Object? speedBps = null,}) {
   return _then(DelayStats(
 samples: null == samples ? _self.samples : samples // ignore: cast_nullable_to_non_nullable
 as int,tests: null == tests ? _self.tests : tests // ignore: cast_nullable_to_non_nullable
@@ -80,7 +80,9 @@ as double,median: null == median ? _self.median : median // ignore: cast_nullabl
 as int,swing: null == swing ? _self.swing : swing // ignore: cast_nullable_to_non_nullable
 as int,spikeRate: null == spikeRate ? _self.spikeRate : spikeRate // ignore: cast_nullable_to_non_nullable
 as double,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
-as int,
+as int,speedMeasured: null == speedMeasured ? _self.speedMeasured : speedMeasured // ignore: cast_nullable_to_non_nullable
+as bool,speedBps: null == speedBps ? _self.speedBps : speedBps // ignore: cast_nullable_to_non_nullable
+as double,
   ));
 }
 
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score, @JsonKey(name: 'speed-measured')  bool speedMeasured, @JsonKey(name: 'speed-bps')  double speedBps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DelayStats() when $default != null:
-return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score);case _:
+return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score,_that.speedMeasured,_that.speedBps);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score, @JsonKey(name: 'speed-measured')  bool speedMeasured, @JsonKey(name: 'speed-bps')  double speedBps)  $default,) {final _that = this;
 switch (_that) {
 case _DelayStats():
-return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score);case _:
+return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score,_that.speedMeasured,_that.speedBps);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int samples,  int tests,  double availability,  int median,  int swing, @JsonKey(name: 'spike-rate')  double spikeRate,  int score, @JsonKey(name: 'speed-measured')  bool speedMeasured, @JsonKey(name: 'speed-bps')  double speedBps)?  $default,) {final _that = this;
 switch (_that) {
 case _DelayStats() when $default != null:
-return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score);case _:
+return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.swing,_that.spikeRate,_that.score,_that.speedMeasured,_that.speedBps);case _:
   return null;
 
 }
@@ -221,7 +223,7 @@ return $default(_that.samples,_that.tests,_that.availability,_that.median,_that.
 @JsonSerializable()
 
 class _DelayStats implements DelayStats {
-  const _DelayStats({this.samples = 0, this.tests = 0, this.availability = 0, this.median = 0, this.swing = -1, @JsonKey(name: 'spike-rate') this.spikeRate = -1, this.score = -1});
+  const _DelayStats({this.samples = 0, this.tests = 0, this.availability = 0, this.median = 0, this.swing = -1, @JsonKey(name: 'spike-rate') this.spikeRate = -1, this.score = -1, @JsonKey(name: 'speed-measured') this.speedMeasured = false, @JsonKey(name: 'speed-bps') this.speedBps = 0});
   factory _DelayStats.fromJson(Map<String, dynamic> json) => _$DelayStatsFromJson(json);
 
 @override@JsonKey() final  int samples;
@@ -231,6 +233,8 @@ class _DelayStats implements DelayStats {
 @override@JsonKey() final  int swing;
 @override@JsonKey(name: 'spike-rate') final  double spikeRate;
 @override@JsonKey() final  int score;
+@override@JsonKey(name: 'speed-measured') final  bool speedMeasured;
+@override@JsonKey(name: 'speed-bps') final  double speedBps;
 
 /// Create a copy of DelayStats
 /// with the given fields replaced by the non-null parameter values.
@@ -245,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DelayStats&&(identical(other.samples, samples) || other.samples == samples)&&(identical(other.tests, tests) || other.tests == tests)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.median, median) || other.median == median)&&(identical(other.swing, swing) || other.swing == swing)&&(identical(other.spikeRate, spikeRate) || other.spikeRate == spikeRate)&&(identical(other.score, score) || other.score == score));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DelayStats&&(identical(other.samples, samples) || other.samples == samples)&&(identical(other.tests, tests) || other.tests == tests)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.median, median) || other.median == median)&&(identical(other.swing, swing) || other.swing == swing)&&(identical(other.spikeRate, spikeRate) || other.spikeRate == spikeRate)&&(identical(other.score, score) || other.score == score)&&(identical(other.speedMeasured, speedMeasured) || other.speedMeasured == speedMeasured)&&(identical(other.speedBps, speedBps) || other.speedBps == speedBps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,samples,tests,availability,median,swing,spikeRate,score);
+    return Object.hash(runtimeType,samples,tests,availability,median,swing,spikeRate,score,speedMeasured,speedBps);
 }
 
 @override
 String toString() {
-    return 'DelayStats(samples: $samples, tests: $tests, availability: $availability, median: $median, swing: $swing, spikeRate: $spikeRate, score: $score)';
+    return 'DelayStats(samples: $samples, tests: $tests, availability: $availability, median: $median, swing: $swing, spikeRate: $spikeRate, score: $score, speedMeasured: $speedMeasured, speedBps: $speedBps)';
 }
 
 
@@ -267,7 +271,7 @@ abstract mixin class _$DelayStatsCopyWith<$Res> implements $DelayStatsCopyWith<$
   factory _$DelayStatsCopyWith(_DelayStats value, $Res Function(_DelayStats) _then) = __$DelayStatsCopyWithImpl;
 @override @useResult
 $Res call({
- int samples, int tests, double availability, int median, int swing,@JsonKey(name: 'spike-rate') double spikeRate, int score
+ int samples, int tests, double availability, int median, int swing,@JsonKey(name: 'spike-rate') double spikeRate, int score,@JsonKey(name: 'speed-measured') bool speedMeasured,@JsonKey(name: 'speed-bps') double speedBps
 });
 
 
@@ -284,7 +288,7 @@ class __$DelayStatsCopyWithImpl<$Res>
 
 /// Create a copy of DelayStats
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? samples = null,Object? tests = null,Object? availability = null,Object? median = null,Object? swing = null,Object? spikeRate = null,Object? score = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? samples = null,Object? tests = null,Object? availability = null,Object? median = null,Object? swing = null,Object? spikeRate = null,Object? score = null,Object? speedMeasured = null,Object? speedBps = null,}) {
   return _then(_DelayStats(
 samples: null == samples ? _self.samples : samples // ignore: cast_nullable_to_non_nullable
 as int,tests: null == tests ? _self.tests : tests // ignore: cast_nullable_to_non_nullable
@@ -293,7 +297,9 @@ as double,median: null == median ? _self.median : median // ignore: cast_nullabl
 as int,swing: null == swing ? _self.swing : swing // ignore: cast_nullable_to_non_nullable
 as int,spikeRate: null == spikeRate ? _self.spikeRate : spikeRate // ignore: cast_nullable_to_non_nullable
 as double,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
-as int,
+as int,speedMeasured: null == speedMeasured ? _self.speedMeasured : speedMeasured // ignore: cast_nullable_to_non_nullable
+as bool,speedBps: null == speedBps ? _self.speedBps : speedBps // ignore: cast_nullable_to_non_nullable
+as double,
   ));
 }
 

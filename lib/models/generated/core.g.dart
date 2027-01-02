@@ -427,6 +427,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.getDelayRanking: 'getDelayRanking',
   ActionMethod.getDelayHistoryUsage: 'getDelayHistoryUsage',
   ActionMethod.clearDelayHistory: 'clearDelayHistory',
+  ActionMethod.recordNodeSpeed: 'recordNodeSpeed',
   ActionMethod.clearDelayScope: 'clearDelayScope',
   ActionMethod.setState: 'setState',
   ActionMethod.startTun: 'startTun',

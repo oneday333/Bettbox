@@ -277,17 +277,15 @@ void main() {
 
     backend.measure = (_, name) async {
       if (name == 'B') throw TimeoutException('slow');
-      if (name == 'C') return const SpeedTestState(download: 20e6, direct: true);
+      if (name == 'C')
+        return const SpeedTestState(download: 20e6, direct: true);
       return const SpeedTestState(download: 80e6);
     };
-    final ok = await localController.testTargets(
-      const [
-        NodeSpeedTestTarget('A', 'A'),
-        NodeSpeedTestTarget('B', 'B'),
-        NodeSpeedTestTarget('C', 'C'),
-      ],
-      groupName: 'G',
-    );
+    final ok = await localController.testTargets(const [
+      NodeSpeedTestTarget('A', 'A'),
+      NodeSpeedTestTarget('B', 'B'),
+      NodeSpeedTestTarget('C', 'C'),
+    ], groupName: 'G');
     expect(ok, isTrue);
     // Direct traffic is never scored; failed manual downloads report 0 bps.
     expect(samples, ['A:80000000', 'B:0']);
@@ -300,10 +298,9 @@ void main() {
       await task.whenCancelled;
       return const SpeedTestState(download: 99e6);
     };
-    final pending = localController.testTargets(
-      const [NodeSpeedTestTarget('D', 'D')],
-      groupName: 'G',
-    );
+    final pending = localController.testTargets(const [
+      NodeSpeedTestTarget('D', 'D'),
+    ], groupName: 'G');
     await started.future;
     await localController.cancel();
     final cancelledOk = await pending;

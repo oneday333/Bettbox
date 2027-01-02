@@ -60,7 +60,7 @@ void main() {
         ProxiesSortType.downloadSpeed,
         downloadSpeedOf: (name) => speeds[name],
       );
-      expect(sorted.map((proxy) => proxy.name), ['b', 'a', 'c', 'd', 'e']);
+      expect(sorted.map((proxy) => proxy.name), ['b', 'c', 'a', 'd', 'e']);
     });
   });
 

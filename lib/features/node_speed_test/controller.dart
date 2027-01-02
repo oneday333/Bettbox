@@ -195,10 +195,7 @@ class NodeSpeedTestController extends ChangeNotifier {
               serial == _switchSerial &&
               result != null &&
               !result.direct) {
-            await onSpeedMeasured?.call(
-              entry.key,
-              valid ? result.download : 0,
-            );
+            await onSpeedMeasured?.call(entry.key, valid ? result.download : 0);
           }
         } catch (_) {
           if (!task.isCancelled && serial == _switchSerial) {
