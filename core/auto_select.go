@@ -37,7 +37,11 @@ func handleSyncAutoSelectTargets(data string) {
 		if p == nil {
 			return
 		}
-		ut, ok := p.(*outboundgroup.URLTest)
+		_, group, ok := proxyGroupOf(p)
+		if !ok {
+			return
+		}
+		ut, ok := group.(*outboundgroup.URLTest)
 		if !ok {
 			return
 		}
