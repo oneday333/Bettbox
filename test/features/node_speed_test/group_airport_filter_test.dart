@@ -93,11 +93,7 @@ void main() {
 
         // Unedited sibling group remains untouched.
         final siblingAll = groups[1].all;
-        final other = store.filterProxies(
-          '手动选择',
-          siblingAll,
-          profileId: 'p1',
-        );
+        final other = store.filterProxies('手动选择', siblingAll, profileId: 'p1');
         expect(identical(other, siblingAll), isTrue);
       },
     );
@@ -147,10 +143,7 @@ void main() {
       expect(store.hasFilter('香港', profileId: 'p2'), isFalse);
       final p2All = groups[0].all;
       expect(
-        identical(
-          store.filterProxies('香港', p2All, profileId: 'p2'),
-          p2All,
-        ),
+        identical(store.filterProxies('香港', p2All, profileId: 'p2'), p2All),
         isTrue,
       );
 
