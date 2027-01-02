@@ -552,6 +552,20 @@ class Build {
     }
   }
 
+  static List<String> _assetCandidates(String url) {
+    const releasePrefix =
+        'https://github.com/appshubcc/bett-rules/releases/download/latest/';
+    if (url.startsWith(releasePrefix)) {
+      final name = url.substring(releasePrefix.length);
+      return [
+        url,
+        'https://raw.githubusercontent.com/appshubcc/bett-rules/release/$name',
+        'https://cdn.jsdelivr.net/gh/appshubcc/bett-rules@release/$name',
+      ];
+    }
+    return [url];
+  }
+
   static Future<void> _downloadAsset(
     String url,
     String destinationPath, {
@@ -562,43 +576,54 @@ class Build {
     if (tempFile.existsSync()) {
       tempFile.deleteSync();
     }
+    final candidates = _assetCandidates(url);
 
     for (var attempt = 1; attempt <= maxRetries; attempt++) {
       final client = HttpClient();
       client.connectionTimeout = const Duration(seconds: 30);
+      Object? lastError;
       try {
-        final request = await client.getUrl(Uri.parse(url));
-        request.followRedirects = true;
-        request.maxRedirects = 10;
-        final response = await request.close();
-        if (response.statusCode != HttpStatus.ok) {
-          throw HttpException(
-            'Failed with status ${response.statusCode}',
-            uri: Uri.parse(url),
-          );
-        }
-        final sink = tempFile.openWrite();
-        await response.pipe(sink);
-        await sink.flush();
-        await sink.close();
-
-        final destinationFile = File(destinationPath);
-        if (destinationFile.existsSync()) {
-          destinationFile.deleteSync();
-        }
-        tempFile.renameSync(destinationPath);
-        File(destinationPath).setLastModifiedSync(DateTime.now());
-        return;
-      } catch (e) {
-        if (tempFile.existsSync()) {
+        for (final candidate in candidates) {
           try {
-            tempFile.deleteSync();
-          } catch (_) {}
+            final request = await client.getUrl(Uri.parse(candidate));
+            request.followRedirects = true;
+            request.maxRedirects = 10;
+            final response = await request.close();
+            if (response.statusCode != HttpStatus.ok) {
+              throw HttpException(
+                'Failed with status ${response.statusCode}',
+                uri: Uri.parse(candidate),
+              );
+            }
+            final sink = tempFile.openWrite();
+            await response.pipe(sink);
+            await sink.flush();
+            await sink.close();
+
+            final destinationFile = File(destinationPath);
+            if (destinationFile.existsSync()) {
+              destinationFile.deleteSync();
+            }
+            tempFile.renameSync(destinationPath);
+            File(destinationPath).setLastModifiedSync(DateTime.now());
+            if (candidate != url) {
+              print('Downloaded fallback source $candidate');
+            }
+            return;
+          } catch (e) {
+            lastError = e;
+            if (tempFile.existsSync()) {
+              try {
+                tempFile.deleteSync();
+              } catch (_) {}
+            }
+            print('Asset source failed ($candidate): $e');
+          }
         }
         if (attempt == maxRetries) {
-          rethrow;
+          throw lastError ?? StateError('Failed to download $url');
         }
-        print('Download failed ($e), retrying ($attempt/$maxRetries)...');
+        print('Download failed, retrying ($attempt/$maxRetries)...');
         await Future.delayed(Duration(seconds: attempt * 2));
       } finally {
         client.close();
