@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/common/common.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/features/node_speed_test/group_airport_filter.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/app.dart';
 import 'package:bett_box/providers/config.dart';
@@ -45,9 +46,23 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     }
   }
 
+  void _syncAirportRestrictions() {
+    if (!mounted) return;
+    unawaited(globalState.appController.syncCustomSpeedConfiguration());
+  }
+
   @override
   void initState() {
     super.initState();
+    groupAirportFilterStore.addListener(_syncAirportRestrictions);
+    ref.listenManual(groupsProvider, (_, _) => _syncAirportRestrictions());
+    ref.listenManual(providersProvider, (_, _) => _syncAirportRestrictions());
+    ref.listenManual(runTimeProvider.select((value) => value != null), (_, _) {
+      _syncAirportRestrictions();
+      unawaited(globalState.appController.refreshCustomSpeedConfiguration().catchError((Object error) {
+        commonPrint.debug('Refresh speed context ignored: $error');
+      }));
+    });
     clashMessage.addListener(this);
     globalState.backgroundMode.addListener(_syncForeground);
     if (system.isAndroid) {
@@ -78,7 +93,9 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     );
     ref.listenManual(coreStateProvider, (prev, next) async {
       if (prev != next) {
-        await clashCore.setState(next);
+        await globalState.appController.updateCoreState(next,
+          contextChanged: prev?.networkKey != next.networkKey ||
+            prev?.currentProfileName != next.currentProfileName);
         if (prev?.delayHistory == true && !next.delayHistory) {
           await clashCore.clearDelayHistory();
         }
@@ -115,6 +132,7 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     throttler.cancel(FunctionTag.requests);
     debouncer.cancel(FunctionTag.delaySort);
     clashMessage.removeListener(this);
+    groupAirportFilterStore.removeListener(_syncAirportRestrictions);
     globalState.backgroundMode.removeListener(_syncForeground);
     super.dispose();
   }

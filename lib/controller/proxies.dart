@@ -101,6 +101,7 @@ extension AppControllerProxies on AppController {
       final currentGroups = _ref.read(groupsProvider);
 
       final newGroups = await _retryGetProxiesGroups();
+      if (generation != _coreGeneration) return;
 
       if (newGroups.isEmpty) {
         _handleUpdateGroupsError(
@@ -176,6 +177,7 @@ extension AppControllerProxies on AppController {
 
       _applyManagedProxiesStyle();
       applyListIconStyle(newGroups);
+      await _adoptSpeedConfigurationSnapshot(newGroups);
 
       if (!listEquals(currentGroups, newGroups)) {
         _ref.read(groupsProvider.notifier).value = newGroups;

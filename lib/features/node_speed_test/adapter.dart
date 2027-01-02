@@ -74,12 +74,12 @@ class _NodeProgress with AppMessageListener {
 }
 
 /// Feeds manual speed test results into the Go health model. Never starts tests.
-Future<void> reportManualSpeedSample(String proxyName, double bps) async {
+Future<void> reportManualSpeedSample(String proxyName, double bps, String scope) async {
   if (proxyName.isEmpty || !bps.isFinite || bps < 0) return;
   try {
     await clashCore.clashInterface.toolboxInvoke(
       ActionMethod.recordNodeSpeed,
-      data: json.encode({'name': proxyName, 'bps': bps}),
+      data: json.encode({'name': proxyName, 'bps': bps, 'scope': scope}),
     );
   } catch (_) {
     // Health scoring is optional; never fail a speed test on reporting errors.

@@ -18,15 +18,48 @@ const (
 var autoSelectRegistry = struct {
 	sync.RWMutex
 	byParent map[string]string
-}{byParent: map[string]string{}}
+	byCompanion map[string]string
+}{byParent: map[string]string{}, byCompanion: map[string]string{}}
 
 // AutoSelectCompanionFor returns the hidden url-test companion group name for a
-// policy group created by the latest ApplyPatch pass.
+// policy group in the successfully installed core configuration.
 func AutoSelectCompanionFor(parent string) (string, bool) {
 	autoSelectRegistry.RLock()
 	defer autoSelectRegistry.RUnlock()
 	name, ok := autoSelectRegistry.byParent[parent]
 	return name, ok
+}
+
+// AutoSelectParentFor identifies companions explicitly, independently of their
+// display icon or name. Previewing or validating a profile never changes this.
+func AutoSelectParentFor(companion string) (string, bool) {
+	autoSelectRegistry.RLock()
+	defer autoSelectRegistry.RUnlock()
+	parent, ok := autoSelectRegistry.byCompanion[companion]
+	return parent, ok
+}
+
+// InstallAutoSelectRegistry publishes a complete snapshot only after the caller
+// has successfully installed raw's parsed core configuration. Build locally and
+// replace both maps under one lock: readers never observe a partially built map.
+func InstallAutoSelectRegistry(raw *config.RawConfig) {
+	byParent := map[string]string{}
+	byCompanion := map[string]string{}
+	if raw != nil {
+		for _, group := range raw.ProxyGroup {
+			parent, _ := group["x-auto-parent"].(string)
+			name, ok := groupName(group)
+			if !ok || parent == "" || group["type"] != "url-test" || group["hidden"] != true {
+				continue
+			}
+			byParent[parent] = name
+			byCompanion[name] = parent
+		}
+	}
+	autoSelectRegistry.Lock()
+	autoSelectRegistry.byParent = byParent
+	autoSelectRegistry.byCompanion = byCompanion
+	autoSelectRegistry.Unlock()
 }
 
 func autoStringSlice(v any) []string {
@@ -91,10 +124,6 @@ func autoReachesGroup(from, target string, adj map[string][]string) bool {
 // that can hold proxy candidates, and puts the companion first in the parent's
 // member list so users can opt into automatic selection (or keep manual picks).
 func patchAutoSelectGroups(raw *config.RawConfig, params *PatchParams) {
-	byParent := map[string]string{}
-	autoSelectRegistry.Lock()
-	autoSelectRegistry.byParent = byParent
-	autoSelectRegistry.Unlock()
 	if len(raw.ProxyGroup) == 0 {
 		return
 	}
@@ -174,8 +203,6 @@ func patchAutoSelectGroups(raw *config.RawConfig, params *PatchParams) {
 			companionName = base + "-" + strconv.Itoa(suffix)
 		}
 		usedNames[companionName] = true
-		byParent[parentName] = companionName
-
 		companion := map[string]any{
 			"name":           companionName,
 			"type":           "url-test",
@@ -224,7 +251,4 @@ func patchAutoSelectGroups(raw *config.RawConfig, params *PatchParams) {
 	}
 
 	raw.ProxyGroup = nextGroups
-	autoSelectRegistry.Lock()
-	autoSelectRegistry.byParent = byParent
-	autoSelectRegistry.Unlock()
 }

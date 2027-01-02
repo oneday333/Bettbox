@@ -408,6 +408,7 @@ class Request {
   }
 
   Future<Map<String, dynamic>?> checkForUpdate() async {
+    AppUpdatePolicy.requireEnabled(locale: Intl.getCurrentLocale());
     try {
       final t = DateTime.now().millisecondsSinceEpoch;
       final response = await _dio

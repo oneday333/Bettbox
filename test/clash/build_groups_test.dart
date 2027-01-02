@@ -37,6 +37,7 @@ void main() {
         'testUrl': 'https://example.com/204',
         'hidden': true,
         'icon': 'auto.png',
+        'autoSelectParent': 'Main',
       },
       {
         'name': 'Chain',
@@ -62,6 +63,8 @@ void main() {
     expect(auto.testUrl, 'https://example.com/204');
     expect(auto.hidden, isTrue);
     expect(auto.icon, 'auto.png');
+    expect(auto.autoSelectParent, 'Main');
+    expect(main.autoSelectParent, isNull);
     expect(auto.all.map((proxy) => proxy.name), ['A', 'B', 'Remote']);
     expect(auto.all.last, const Proxy(name: 'Remote', type: 'Vless'));
     expect(identical(main.all[1], auto.all[0]), isTrue);

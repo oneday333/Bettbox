@@ -21,7 +21,7 @@ const kAutoSelectCompanionIcon =
 bool isAutoSelectCompanionGroup(Group group) =>
     group.hidden == true &&
     group.type == GroupType.URLTest &&
-    group.icon == kAutoSelectCompanionIcon;
+    group.autoSelectParent?.isNotEmpty == true;
 
 String groupAirportFilterKey(String? profileId, String groupName) =>
     '${profileId ?? '<none>'}\u0000$groupName';
@@ -152,14 +152,15 @@ class GroupAirportFilterStore extends ChangeNotifier {
   }
 
   bool hasFilter(String groupName, {String? profileId}) =>
-      effectiveSelectedIds(groupName, profileId: profileId).isNotEmpty;
+      rawSelectedIds(groupName, profileId: profileId).isNotEmpty;
 
   List<String> selectedLabels(String groupName, {String? profileId}) {
-    final active = effectiveSelectedIds(groupName, profileId: profileId);
+    final active = rawSelectedIds(groupName, profileId: profileId);
     if (active.isEmpty) return const [];
     return [
       for (final option in source.options)
         if (active.contains(option.id)) option.label,
+      for (final id in active) if (!_catalogIds.contains(id)) id,
     ];
   }
 
@@ -182,7 +183,7 @@ class GroupAirportFilterStore extends ChangeNotifier {
     final baseKey = groupAirportFilterKey(pid, groupName);
     final key = includeAutoCompanion ? '$baseKey\u0000ui' : baseKey;
     final raw = _selections[baseKey];
-    if (raw == null || raw.isEmpty || _proxyToAirports.isEmpty) {
+    if (raw == null || raw.isEmpty) {
       _cache.remove(key);
       return proxies;
     }
@@ -195,17 +196,15 @@ class GroupAirportFilterStore extends ChangeNotifier {
       return cached.result;
     }
     final active = raw.where(_catalogIds.contains).toSet();
-    if (active.isEmpty) {
-      _cache.remove(key);
-      return proxies;
-    }
     final filtered = <Proxy>[
       for (final proxy in proxies)
         if (_matchesAirports(proxy.name, active) ||
             (includeAutoCompanion && _autoCompanions.contains(proxy.name)))
           proxy,
     ];
-    final result = filtered.isEmpty ? proxies : filtered;
+    // An explicit selection with no matching nodes is an empty execution pool.
+    // Never fall back to other airports; the UI can still show its auto entry.
+    final result = filtered;
     _cache[key] = _FilterCacheEntry(proxies, raw, active, result);
     return result;
   }

@@ -57,10 +57,13 @@ open "\$3"
           },
         );
 
-  bool get isSupported => _assetSuffix.isNotEmpty && !appPath.isPortable;
+  bool get isSupported =>
+      AppUpdatePolicy.enabled && _assetSuffix.isNotEmpty && !appPath.isPortable;
 
   String releaseTagUrl(String tagName) =>
-      'https://github.com/$repository/releases/tag/$tagName';
+      AppUpdatePolicy.enabled
+          ? 'https://github.com/$repository/releases/tag/$tagName'
+          : AppUpdatePolicy.releasesUrl;
 
   String assetName(String tagName) {
     final version = tagName.startsWith('v') ? tagName.substring(1) : tagName;
@@ -110,6 +113,7 @@ open "\$3"
     String tagName,
     void Function(double progress) onProgress,
   ) async {
+    AppUpdatePolicy.requireEnabled();
     _cancelToken?.cancel();
     final cancelToken = _cancelToken = CancelToken();
     final name = assetName(tagName);
@@ -219,6 +223,7 @@ open "\$3"
   }
 
   Future<bool> install(String tagName, File file) async {
+    AppUpdatePolicy.requireEnabled();
     if (system.isAndroid) return app.installApk(file.path);
     if (system.isWindows) {
       final started =

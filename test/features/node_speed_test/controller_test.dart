@@ -270,7 +270,7 @@ void main() {
     final localController = NodeSpeedTestController(
       backend,
       tasks,
-      onSpeedMeasured: (name, bps) =>
+      onSpeedMeasured: (name, bps, scope) =>
           samples.add('$name:${bps.toStringAsFixed(0)}'),
     );
     addTearDown(localController.dispose);
@@ -306,5 +306,56 @@ void main() {
     final cancelledOk = await pending;
     expect(cancelledOk, isFalse);
     expect(samples, isEmpty);
+  });
+
+  test('configuration changes clear results, await native exit and reject late samples', () async {
+    await controller.testTargets(const [NodeSpeedTestTarget('old', 'old')]);
+    expect(controller.valueOf('old').status, NodeSpeedTestStatus.done);
+    final started = Completer<void>();
+    final stopped = Completer<SpeedTestState>();
+    backend.measure = (task, _) {
+      task.bindCancellation(() async {});
+      started.complete();
+      return stopped.future;
+    };
+    final run = controller.testTargets(const [NodeSpeedTestTarget('same-name', 'same-name')]);
+    await started.future;
+    var transitionFinished = false;
+    final transition = tasks.beginConfigurationChange().then((_) {transitionFinished = true;});
+    await Future<void>.delayed(Duration.zero);
+    expect(transitionFinished, isFalse);
+    expect(tasks.tryAcquire(SpeedTestTaskKind.single), isNull);
+    expect(controller.valueOf('old').status, NodeSpeedTestStatus.idle);
+    stopped.complete(const SpeedTestState(download: 999e6));
+    expect(await run, isFalse);
+    await transition;
+    tasks.completeConfigurationChange('new-profile');
+    expect(controller.valueOf('same-name').status, NodeSpeedTestStatus.idle);
+    backend.measure = (_, _) async => const SpeedTestState(download: 12e6);
+    expect(await controller.testTargets(const [NodeSpeedTestTarget('same-name', 'same-name')]), isTrue);
+    expect(controller.valueOf('same-name').bps, 12e6);
+  });
+
+  test('nested lifecycle transitions stay blocked until outer completion', () async {
+    await tasks.beginConfigurationChange();
+    await tasks.beginConfigurationChange();
+    tasks.completeConfigurationChange('inner');
+    expect(tasks.configurationReady, isFalse);
+    tasks.completeConfigurationChange('outer');
+    expect(tasks.configurationReady, isTrue);
+    await tasks.observeConfigurationGeneration('');
+    expect(tasks.configurationReady, isFalse);
+    await tasks.observeConfigurationGeneration('recovered');
+    expect(tasks.configurationReady, isTrue);
+  });
+
+  test('health samples use the scope captured by the active task', () async {
+    await tasks.observeConfigurationGeneration('native-scope');
+    final scopes = <String>[];
+    final local = NodeSpeedTestController(backend, tasks,
+      onSpeedMeasured: (_, bps, scope) { scopes.add(scope); });
+    addTearDown(local.dispose);
+    await local.testTargets(const [NodeSpeedTestTarget('A', 'A')]);
+    expect(scopes, ['native-scope']);
   });
 }

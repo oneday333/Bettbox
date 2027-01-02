@@ -23,3 +23,28 @@ class WindowsHelperIdentity {
   static const serviceName = '${AppIdentity.compactName}HelperService';
   static const pipeName = '\\\\.\\pipe\\${AppIdentity.compactName}.Helper';
 }
+
+/// Custom releases use their own version and checksum protocol. The inherited
+/// updater must remain disabled until that protocol is implemented end to end.
+class AppUpdatePolicy {
+  static const enabled = CustomBuild.inAppUpdatesEnabled;
+  static const repository = CustomBuild.updateRepository;
+  static const releasesUrl = 'https://github.com/$repository/releases';
+
+  static void requireEnabled({String locale = 'en'}) {
+    if (enabled) return;
+    throw InAppUpdatesDisabled(
+      locale.toLowerCase().startsWith('zh')
+          ? '此定制版本请从 Vela 发布页手动下载更新：$releasesUrl'
+          : 'Download updates for this custom build manually from the Vela releases page: $releasesUrl',
+    );
+  }
+}
+
+class InAppUpdatesDisabled implements Exception {
+  const InAppUpdatesDisabled(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}

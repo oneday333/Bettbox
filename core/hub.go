@@ -208,6 +208,7 @@ type proxiesPayload struct {
 	Names  []string       `json:"names"`
 	Types  []string       `json:"types"`
 	Groups []groupPayload `json:"groups"`
+	SpeedSampleScope string `json:"speedSampleScope"`
 }
 
 type groupPayload struct {
@@ -217,6 +218,7 @@ type groupPayload struct {
 	TestUrl *string `json:"testUrl,omitempty"`
 	Hidden  bool    `json:"hidden"`
 	Icon    string  `json:"icon"`
+	AutoSelectParent *string `json:"autoSelectParent,omitempty"`
 	All     []int   `json:"all"`
 }
 
@@ -306,6 +308,7 @@ func marshalProxies(proxies map[string]constant.Proxy) ([]byte, error) {
 func marshalProxiesAt(proxies map[string]constant.Proxy, seq uint64) ([]byte, error) {
 	groupNames := orderedGroupNames(proxies)
 	payload := proxiesPayload{
+		SpeedSampleScope: currentNodeSpeedScope(),
 		Names:  make([]string, 0, len(proxies)),
 		Types:  make([]string, 0, len(proxies)),
 		Groups: make([]groupPayload, 0, len(groupNames)),
@@ -340,6 +343,9 @@ func marshalProxiesAt(proxies map[string]constant.Proxy, seq uint64) ([]byte, er
 			Hidden:  group.Hidden(),
 			Icon:    group.Icon(),
 			All:     make([]int, 0, len(members)),
+		}
+		if parent, ok := profile.AutoSelectParentFor(name); ok {
+			item.AutoSelectParent = &parent
 		}
 		if shape.hasNow {
 			now := group.Now()
@@ -596,6 +602,7 @@ func handleCloseGroupConnections(groupName string) bool {
 func handleResetConnections() bool {
 	runLock.Lock()
 	defer runLock.Unlock()
+	clearNodeSpeedSamples()
 	resetConnections()
 	return true
 }

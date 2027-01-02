@@ -405,6 +405,7 @@ abstract class Group with _$Group {
     String? now,
     bool? hidden,
     String? testUrl,
+    String? autoSelectParent,
     @Default('') String icon,
     required String name,
   }) = _Group;

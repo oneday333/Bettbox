@@ -1,6 +1,60 @@
 {
-  "comment": "Machine-checked upstream integration anchors. Run: node customization/check_upstream_hooks.cjs. Logic lives in custom-only files; these anchors only verify that upstream hooks survived an upstream merge.",
+  "comment": "Machine-checked key upstream integration anchors. Run: node customization/check_upstream_hooks.cjs. These anchors do not verify behavior; maintain regression tests for execution order, cancellation, configuration and updates.",
   "hooks": [
+    {
+      "id": "custom-update-policy-and-stable-identity",
+      "feature": "Keep installed application identity across feature rollback and block inherited upstream updates",
+      "files": {
+        "android/app/build.gradle.kts": [
+          "applicationId = customConfig[\"applicationId\"] as String",
+          "manifestPlaceholders[\"customAppLabel\"] = customConfig[\"appName\"] as String"
+        ],
+        "lib/common/identity.dart": [
+          "class AppUpdatePolicy",
+          "CustomBuild.inAppUpdatesEnabled",
+          "CustomBuild.updateRepository"
+        ],
+        "lib/common/constant.dart": [
+          "const repository = AppUpdatePolicy.repository;"
+        ],
+        "lib/common/request.dart": [
+          "AppUpdatePolicy.requireEnabled(locale: Intl.getCurrentLocale());"
+        ],
+        "lib/common/updater.dart": [
+          "AppUpdatePolicy.enabled",
+          "AppUpdatePolicy.requireEnabled();"
+        ]
+      }
+    },
+    {
+      "id": "native-speed-task-and-download-only-bridge",
+      "feature": "Preserve task IDs, native cancellation and download-only semantics through the Dart and Go bridge",
+      "files": {
+        "lib/clash/core.dart": [
+          "'task-id': taskId",
+          "'download-only': downloadOnly",
+          "clashInterface.cancelSpeedTest(taskId)"
+        ],
+        "lib/clash/interface.dart": [
+          "FutureOr<bool> cancelSpeedTest([String taskId = '']);"
+        ],
+        "lib/clash/message.dart": [
+          "speedTestTasks.accepts("
+        ],
+        "lib/pages/speed_test.dart": [
+          "speedTestTasks.tryAcquire(SpeedTestTaskKind.probe)",
+          "speedTestTasks.tryAcquire(SpeedTestTaskKind.toolbox)",
+          "nativeSpeedTest.run("
+        ],
+        "core/action.go": [
+          "toolbox.HandleCancelSpeedTestTask(taskID)"
+        ],
+        "core/toolbox/speedtest.go": [
+          "beginNativeSpeedTest(params.TaskID)",
+          "if t.params.DownloadOnly {"
+        ]
+      }
+    },
     {
       "id": "enum-sort-download-speed-and-record-speed",
       "feature": "ProxiesSortType.downloadSpeed + ActionMethod.recordNodeSpeed",
@@ -173,7 +227,7 @@
           "groupAutoSelectSyncer.schedule("
         ],
         "lib/state/global_params.dart": [
-          "'auto-select-groups': true,"
+          "'auto-select-groups': CustomBuild.nodeSpeedTestEnabled,"
         ],
         "lib/views/proxies/delay_stability.dart": [
           "speedWidget"

@@ -3,6 +3,7 @@ part of '../controller.dart';
 extension AppControllerUpdate on AppController {
   void scheduleUpdateCheck(bool isStart) {
     _updateCheckTimer?.cancel();
+    if (!AppUpdatePolicy.enabled) return;
     _updateCheckTimer = isStart
         ? Zone.root.run(
             () => Timer(
@@ -14,6 +15,7 @@ extension AppControllerUpdate on AppController {
   }
 
   Future<void> autoCheckUpdate() async {
+    if (!AppUpdatePolicy.enabled) return;
     if (_isUpdateChecked) return;
     final prefs = await preferences.sharedPreferencesCompleter.future;
     final lastCheckTime = prefs?.getInt('last_check_update_time') ?? 0;

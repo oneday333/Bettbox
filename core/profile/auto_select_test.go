@@ -1,6 +1,9 @@
 package profile
 
-import "testing"
+import (
+	"sync"
+	"testing"
+)
 
 func findGroupByName(groups []map[string]any, name string) map[string]any {
 	for _, group := range groups {
@@ -22,6 +25,8 @@ func stringSetOf(items []any) map[string]bool {
 }
 
 func TestPatchAutoSelectGroupsOptIn(t *testing.T) {
+	InstallAutoSelectRegistry(nil)
+	t.Cleanup(func() { InstallAutoSelectRegistry(nil) })
 	const yamlDoc = `
 proxy-groups:
   - name: GLOBAL
@@ -57,6 +62,10 @@ proxy-groups:
 	if _, err := ApplyPatch(raw2, patchParams(t, `{"auto-select-groups":true}`)); err != nil {
 		t.Fatal(err)
 	}
+	if _, ok := AutoSelectCompanionFor("香港"); ok {
+		t.Fatal("preparing a patched profile changed the installed registry")
+	}
+	InstallAutoSelectRegistry(raw2)
 
 	hkAuto, ok := AutoSelectCompanionFor("香港")
 	if !ok || hkAuto == "香港-自动选择" || hkAuto == "" {
@@ -97,4 +106,64 @@ proxy-groups:
 	}) {
 		t.Fatalf("companion forms a self loop")
 	}
+}
+
+func TestAutoSelectPreviewDoesNotReplaceInstalledRegistry(t *testing.T) {
+	defer InstallAutoSelectRegistry(nil)
+	installed := parsePatchProfile(t, `proxy-groups:
+  - {name: active, type: select, proxies: [node-a]}
+`)
+	params := patchParams(t, `{"auto-select-groups":true}`)
+	patchAutoSelectGroups(installed, params)
+	InstallAutoSelectRegistry(installed)
+	active, ok := AutoSelectCompanionFor("active")
+	if !ok { t.Fatal("active companion missing") }
+	preview := parsePatchProfile(t, `proxy-groups:
+  - {name: preview, type: select, proxies: [node-b]}
+`)
+	patchAutoSelectGroups(preview, params)
+	if got, ok := AutoSelectCompanionFor("active"); !ok || got != active {
+		t.Fatal("preview replaced the active registry")
+	}
+	if _, ok := AutoSelectCompanionFor("preview"); ok { t.Fatal("preview leaked into active registry") }
+	if parent, ok := AutoSelectParentFor(active); !ok || parent != "active" {
+		t.Fatal("explicit companion identity missing")
+	}
+	InstallAutoSelectRegistry(preview)
+	if _, ok := AutoSelectCompanionFor("active"); ok { t.Fatal("old registry survived install") }
+	InstallAutoSelectRegistry(nil)
+	if _, ok := AutoSelectCompanionFor("preview"); ok { t.Fatal("disabled registry was not cleared") }
+}
+
+func TestAutoSelectRegistryConcurrentInstallAndPreview(t *testing.T) {
+	defer InstallAutoSelectRegistry(nil)
+	raw := parsePatchProfile(t, `proxy-groups:
+  - {name: active, type: select, proxies: [node-a]}
+`)
+	params := patchParams(t, `{"auto-select-groups":true}`)
+	patchAutoSelectGroups(raw, params)
+	InstallAutoSelectRegistry(raw)
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 500; i++ { InstallAutoSelectRegistry(raw) }
+	}()
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 500; i++ {
+			if _, ok := AutoSelectCompanionFor("active"); !ok { t.Error("partial registry observed"); return }
+			if _, ok := AutoSelectParentFor("active-自动"); !ok { t.Error("partial reverse registry observed"); return }
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 500; i++ {
+			preview := parsePatchProfile(t, `proxy-groups:
+  - {name: preview, type: select, proxies: [node-b]}
+`)
+			patchAutoSelectGroups(preview, params)
+		}
+	}()
+	wg.Wait()
 }

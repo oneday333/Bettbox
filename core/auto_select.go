@@ -13,6 +13,7 @@ import (
 type syncAutoSelectRequest struct {
 	Set   map[string][]string `json:"set"`
 	Reset []string            `json:"reset"`
+	Scope string              `json:"scope"`
 }
 
 var autoSelectRefresh struct {
@@ -21,10 +22,19 @@ var autoSelectRefresh struct {
 	groups map[*outboundgroup.URLTest]struct{}
 }
 
-func handleSyncAutoSelectTargets(data string) {
+func handleSyncAutoSelectTargets(data string) bool {
 	var req syncAutoSelectRequest
 	if err := json.Unmarshal([]byte(data), &req); err != nil {
-		return
+		return false
+	}
+	// A delayed Dart update must never change a newer installed configuration.
+	// Serializing with setupConfig also makes registry and tunnel proxies one view.
+	runLock.Lock()
+	defer runLock.Unlock()
+	nodeSpeedBps.RLock()
+	defer nodeSpeedBps.RUnlock()
+	if req.Scope == "" || req.Scope != currentNodeSpeedScopeLocked() {
+		return false
 	}
 	proxies := tunnel.Proxies()
 	changed := make([]*outboundgroup.URLTest, 0, len(req.Set)+len(req.Reset))
@@ -60,7 +70,7 @@ func handleSyncAutoSelectTargets(data string) {
 	}
 
 	if len(changed) == 0 {
-		return
+		return true
 	}
 	autoSelectRefresh.mu.Lock()
 	if autoSelectRefresh.groups == nil {
@@ -72,8 +82,13 @@ func handleSyncAutoSelectTargets(data string) {
 	if autoSelectRefresh.timer != nil {
 		autoSelectRefresh.timer.Stop()
 	}
-	autoSelectRefresh.timer = time.AfterFunc(800*time.Millisecond, func() {
+	var timer *time.Timer
+	timer = time.AfterFunc(800*time.Millisecond, func() {
 		autoSelectRefresh.mu.Lock()
+		if autoSelectRefresh.timer != timer {
+			autoSelectRefresh.mu.Unlock()
+			return
+		}
 		pending := autoSelectRefresh.groups
 		autoSelectRefresh.groups = nil
 		autoSelectRefresh.timer = nil
@@ -81,6 +96,10 @@ func handleSyncAutoSelectTargets(data string) {
 		if isCoreSuspended() || !isProxyRunning() {
 			return
 		}
+		nodeSpeedBps.RLock()
+		current := req.Scope == currentNodeSpeedScopeLocked()
+		nodeSpeedBps.RUnlock()
+		if !current { return }
 		for ut := range pending {
 			ut.RunHealthCheckAsync()
 		}
@@ -88,5 +107,7 @@ func handleSyncAutoSelectTargets(data string) {
 			scheduleSmartPick()
 		}
 	})
+	autoSelectRefresh.timer = timer
 	autoSelectRefresh.mu.Unlock()
+	return true
 }

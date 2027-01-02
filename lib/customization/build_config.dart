@@ -3,4 +3,7 @@ class CustomBuild {
   static const nodeSpeedTestEnabled = true;
   static const applicationId = "com.appshub.bettbox.custom";
   static const appName = "Vela";
+  // Enable only after custom tags, versionCode and checksum verification are supported.
+  static const inAppUpdatesEnabled = false;
+  static const updateRepository = "oneday333/Bettbox";
 }

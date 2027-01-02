@@ -2,6 +2,7 @@
   "nodeSpeedTestEnabled": true,
   "applicationId": "com.appshub.bettbox.custom",
   "appName": "Vela",
+  "updateRepository": "oneday333/Bettbox",
   "versionSuffix": "",
-  "versionCode": 2027010208
+  "versionCode": 2027010209
 }

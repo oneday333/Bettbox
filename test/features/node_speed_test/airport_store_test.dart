@@ -248,4 +248,32 @@ void main() {
     expect(group.type, GroupType.Selector);
     expect(group.name, isNotEmpty);
   });
+
+  test('same-count node replacements rebuild the airport catalog', () async {
+    final store = AirportSpeedStore();
+    final profile = Profile(id: 'p', label: 'P', autoUpdateDuration: const Duration(days: 1));
+    Future<void> load(List<String> names) => store.load(
+      groups: [_group('G', names.map((name) => _p(name)).toList())],
+      profile: profile, allProfiles: [profile], providers: const [],
+      loadProviderNodes: (_) async => const [],
+    );
+    await load(['a', 'b']);
+    await load(['a', 'c']);
+    expect(store.selectedProxies.map((proxy) => proxy.name), ['a', 'c']);
+  });
+
+  test('provider revision reloads same-count provider membership', () async {
+    final store = AirportSpeedStore();
+    var calls = 0;
+    Future<void> load(DateTime revision, String node) => store.load(
+      groups: [_group('G', [_p('a'), _p('b')])],
+      profile: null, allProfiles: const [],
+      providers: [ExternalProvider(name: 'P', type: 'Proxy', count: 1, vehicleType: 'HTTP', updateAt: revision)],
+      loadProviderNodes: (_) async { calls++; return [node]; },
+    );
+    await load(DateTime.utc(2027, 1, 1), 'a');
+    await load(DateTime.utc(2027, 1, 2), 'b');
+    expect(calls, 2);
+    expect(store.selectedProxies.single.name, 'b');
+  });
 }

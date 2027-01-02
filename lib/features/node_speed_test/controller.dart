@@ -23,12 +23,15 @@ abstract class NodeSpeedTestBackend {
 }
 
 class NodeSpeedTestController extends ChangeNotifier {
-  NodeSpeedTestController(this.backend, this.tasks, {this.onSpeedMeasured});
+  NodeSpeedTestController(this.backend, this.tasks, {this.onSpeedMeasured})
+      : _configurationRevision = tasks.configurationRevision {
+    tasks.addListener(_configurationChanged);
+  }
   final NodeSpeedTestBackend backend;
   final SpeedTestTaskManager tasks;
 
   /// Receives results of user-initiated speed tests only (never triggers tests).
-  final FutureOr<void> Function(String proxyName, double bps)? onSpeedMeasured;
+  final FutureOr<void> Function(String proxyName, double bps, String scope)? onSpeedMeasured;
   final Map<String, NodeSpeedTestValue> _values = {};
   SpeedTestTask? _task;
   SpeedTestTask? _leasedTask;
@@ -36,6 +39,24 @@ class NodeSpeedTestController extends ChangeNotifier {
   int _switchSerial = 0;
   int doneCount = 0;
   int totalCount = 0;
+  int _configurationRevision;
+
+  void _configurationChanged() {
+    if (_configurationRevision == tasks.configurationRevision) return;
+    _configurationRevision = tasks.configurationRevision;
+    _switchSerial++;
+    _values.clear();
+    doneCount = 0;
+    totalCount = 0;
+    backend.resultsChanged();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    tasks.removeListener(_configurationChanged);
+    super.dispose();
+  }
 
   NodeSpeedTestValue valueOf(String name) =>
       _values[name] ?? const NodeSpeedTestValue();
@@ -70,7 +91,7 @@ class NodeSpeedTestController extends ChangeNotifier {
       }
       // Cancel our current node task and await native stop + lease release.
       // running.finished completes only after tasks.release runs.
-      unawaited(running.cancel());
+      unawaited(running.cancel().catchError((_) {}));
       await running.finished;
       if (serial != _switchSerial) return null;
       final next = tasks.tryAcquire(kind);
@@ -97,6 +118,7 @@ class NodeSpeedTestController extends ChangeNotifier {
     bool interrupt = true,
   }) async {
     if (targets.isEmpty) return false;
+    if (!tasks.configurationReady) { backend.showBusy(); return false; }
     if (!backend.isCoreRunning) {
       backend.showCoreRequired();
       return false;
@@ -195,7 +217,7 @@ class NodeSpeedTestController extends ChangeNotifier {
               serial == _switchSerial &&
               result != null &&
               !result.direct) {
-            await onSpeedMeasured?.call(entry.key, valid ? result.download : 0);
+            await onSpeedMeasured?.call(entry.key, valid ? result.download : 0, task.configurationGeneration);
           }
         } catch (_) {
           if (!task.isCancelled && serial == _switchSerial) {
@@ -203,9 +225,10 @@ class NodeSpeedTestController extends ChangeNotifier {
               entry.value,
               const NodeSpeedTestValue(status: NodeSpeedTestStatus.error),
             );
-            await onSpeedMeasured?.call(entry.key, 0);
+            await onSpeedMeasured?.call(entry.key, 0, task.configurationGeneration);
           }
         }
+        if (task.isCancelled || serial != _switchSerial) break;
         doneCount++;
         backend.resultsChanged();
         notifyListeners();
@@ -218,9 +241,11 @@ class NodeSpeedTestController extends ChangeNotifier {
     } catch (_) {
       if (!task.isCancelled) backend.showFailure();
     } finally {
-      for (final name in touched) {
-        if (valueOf(name).isTesting) {
-          _values[name] = previous?[name] ?? const NodeSpeedTestValue();
+      if (task.configurationRevision == tasks.configurationRevision) {
+        for (final name in touched) {
+          if (valueOf(name).isTesting) {
+            _values[name] = previous?[name] ?? const NodeSpeedTestValue();
+          }
         }
       }
       if (identical(_task, task)) {

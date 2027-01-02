@@ -10,7 +10,6 @@ val localProperties = Properties().apply {
 }
 
 val customConfig = groovy.json.JsonSlurper().parse(rootProject.file("../customization/config.json")) as Map<*, *>
-val customEnabled = customConfig["nodeSpeedTestEnabled"] == true
 val mStoreFile = System.getenv("BETTBOX_KEYSTORE_PATH")?.let { file(it) } ?: file("keystore.jks")
 val mStorePassword: String? = System.getenv("BETTBOX_STORE_PASSWORD") ?: localProperties.getProperty("storePassword")
 val mKeyAlias: String? = System.getenv("BETTBOX_KEY_ALIAS") ?: localProperties.getProperty("keyAlias")
@@ -28,8 +27,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = if (customEnabled) customConfig["applicationId"] as String else "com.appshub.bettbox"
-        manifestPlaceholders["customAppLabel"] = if (customEnabled) customConfig["appName"] as String else "Bettbox"
+        applicationId = customConfig["applicationId"] as String
+        manifestPlaceholders["customAppLabel"] = customConfig["appName"] as String
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode

@@ -320,6 +320,11 @@ class ApplicationState extends ConsumerState<Application>
       child: ClashManager(
         child: ConnectivityManager(
           onConnectivityChanged: (results) async {
+            try {
+              await globalState.appController.handleSpeedNetworkChange();
+            } catch (error) {
+              commonPrint.debug('Refresh speed network context ignored: $error');
+            }
             if (!results.contains(ConnectivityResult.vpn)) {
               if (system.isDesktop) {
                 clashCore.resetConnections();

@@ -326,8 +326,11 @@ func handleAction(action *Action, result ActionResult) {
 		result.success("true")
 		return
 	case syncAutoSelectTargetsMethod:
-		handleSyncAutoSelectTargets(action.Data.(string))
-		result.success("true")
+		if handleSyncAutoSelectTargets(action.Data.(string)) {
+			result.success("true")
+		} else {
+			result.success("false")
+		}
 		return
 	case getConnectionsMethod:
 		result.success(handleGetConnections())

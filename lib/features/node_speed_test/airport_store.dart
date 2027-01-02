@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:bett_box/enum/enum.dart';
@@ -218,21 +220,31 @@ class AirportSpeedStore extends ChangeNotifier {
     required List<ExternalProvider> providers,
     List<Profile> allProfiles = const [],
   }) {
-    final bundle =
-        profile?.bundle?.members
-            .map((m) => '${m.id}:${m.prefix ?? ''}')
-            .join(',') ??
-        '';
-    final proxyProviders = providers
-        .where((p) => p.type == 'Proxy')
-        .map((p) => '${p.name}:${p.count}')
-        .join(',');
-    final labelsHash = bundle.isEmpty
-        ? ''
-        : [for (final p in allProfiles) '${p.id}:${p.label ?? ''}'].join(',');
-    final leafCount = groups.fold<int>(0, (sum, g) => sum + g.all.length);
-    return '${profile?.id}|$bundle|$labelsHash|$proxyProviders|'
-        '${groups.length}:$leafCount';
+    // Counts alone miss same-sized subscription replacements. Selection/now
+    // changes are deliberately excluded so automatic picks do not reload catalogs.
+    return jsonEncode([
+      profile?.id, profile?.label, profile?.lastUpdateDate?.toIso8601String(),
+      [for (final member in profile?.bundle?.members ?? <BundleMember>[])
+        [member.id, member.prefix]],
+      if (profile?.bundle != null)
+        [for (final item in allProfiles) [item.id, item.label, item.lastUpdateDate?.toIso8601String()]],
+      [for (final provider in providers) if (provider.type == 'Proxy')
+        [provider.name, provider.count, provider.updateAt.toIso8601String()]],
+      [for (final group in groups) [group.name, group.type.name,
+        [for (final proxy in group.all) [proxy.name, proxy.type]]]],
+    ]);
+  }
+
+  void invalidateConfiguration() {
+    _loadSerial++;
+    _lastGroups = null;
+    _lastSignature = null;
+    _inFlightLoad = null;
+    _inFlightSignature = null;
+    options = const [];
+    selectedId = null;
+    loading = false;
+    notifyListeners();
   }
 
   Future<void>? _inFlightLoad;

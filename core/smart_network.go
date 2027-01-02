@@ -33,6 +33,9 @@ func configureSmartNetwork(enable bool, key string) {
 }
 
 func setNetworkKey(key string) {
+	// Speed samples follow the actual network even when smart-network history
+	// separation is disabled.
+	setNodeSpeedNetworkKey(key)
 	s := &smartNetwork
 	s.mu.Lock()
 	changed := key != "" && s.key != "" && key != s.key

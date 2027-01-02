@@ -658,6 +658,7 @@ func setupConfig(params *profile.SetupParams) (global string, err error) {
 	selectedMap = resolveSelected(currentConfig.Proxies, selectedMap)
 	patchSelectGroup(currentConfig.Proxies, selectedMap)
 	hub.ApplyConfig(currentConfig)
+	installAppliedCustomizations(prepared.rawCfg)
 	clearRestoredURLTestPicks()
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuards(oldProxies, oldProviders)
@@ -690,4 +691,16 @@ func setupConfig(params *profile.SetupParams) (global string, err error) {
 		time.Since(applyStart).Round(time.Millisecond),
 	)
 	return prepared.global, nil
+}
+
+// This commit boundary must follow hub.ApplyConfig. Preparing cached configs,
+// previews and validation calls cannot change active custom state.
+func installAppliedCustomizations(raw *config.RawConfig) {
+	profile.InstallAutoSelectRegistry(raw)
+	clearNodeSpeedSamples()
+	autoSelectRefresh.mu.Lock()
+	if autoSelectRefresh.timer != nil { autoSelectRefresh.timer.Stop() }
+	autoSelectRefresh.timer = nil
+	autoSelectRefresh.groups = nil
+	autoSelectRefresh.mu.Unlock()
 }

@@ -20,71 +20,11 @@ env:
   SENTRY_BACKEND: none
 
 jobs:
-  flutter-check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version-file: .fvmrc
-          cache: true
-      - name: Check centralized custom configuration
-        run: node customization/configure.cjs --check
-      - name: Verify custom upstream integration hooks
-        run: node customization/check_upstream_hooks.cjs
-      - name: Generate upstream models
-        run: |
-          flutter pub get
-          dart run build_runner build
-      - name: Analyze before expensive native builds
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - name: Verify task ownership, cancellation, ordering and regression tests
-        run: flutter test test/features/node_speed_test test/pages/speed_test_outbound_test.dart test/providers/proxies_state_test.dart
-      - name: Export formatted Dart sources
-        if: always()
-        run: |
-          dart format lib/features/node_speed_test lib/services lib/customization lib/clash/core.dart lib/clash/interface.dart lib/clash/message.dart lib/pages/speed_test.dart lib/views/proxies/card.dart lib/views/proxies/speed_test_button.dart lib/common/node_speed_test.dart lib/common/identity.dart test/features/node_speed_test
-          git diff --binary > custom-format.patch
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: custom-formatted-source
-          path: custom-format.patch
-
-  native-check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: actions/setup-go@v6
-        with:
-          go-download-base-url: https://github.com/MetaCubeX/go/releases/download/build
-          go-version: '1.26'
-          cache-dependency-path: core/go.sum
-      - name: Verify download-only, full mode and native task isolation
-        working-directory: core
-        env:
-          CGO_ENABLED: '1'
-        run: |
-          gofmt -w toolbox/speedtest.go toolbox/speedtest_tasks.go toolbox/speedtest_custom_test.go action.go
-          go test -race ./toolbox -run 'TestCustomSpeed|TestSpeedTester|TestSpeedTestProbeSharesCancel' -count=1 -timeout 180s
-      - name: Export formatted Go sources
-        if: always()
-        run: git diff --binary > custom-go-format.patch
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: custom-go-formatted-source
-          path: custom-go-format.patch
+  checks:
+    uses: ./.github/workflows/custom-validation.yaml
 
   build:
-    needs: [flutter-check, native-check]
+    needs: checks
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     permissions:

@@ -39,6 +39,7 @@ List<Group> buildGroups(String proxiesRaw) {
           now: group['now'] as String?,
           hidden: group['hidden'] as bool?,
           testUrl: group['testUrl'] as String?,
+          autoSelectParent: group['autoSelectParent'] as String?,
           icon: group['icon'] as String? ?? '',
           all: [
             for (final index in (group['all'] as List? ?? const []).cast<int>())
@@ -55,6 +56,7 @@ List<Group> buildGroups(String proxiesRaw) {
 
 class ClashCore {
   static ClashCore? _instance;
+  String speedSampleScope = '';
   late ClashHandlerInterface clashInterface;
 
   ClashCore._internal() {
@@ -293,7 +295,15 @@ class ClashCore {
   Future<List<Group>> getProxiesGroups() async {
     final proxiesRaw = await clashInterface.getProxies();
     if (proxiesRaw.isEmpty) return [];
-    return Isolate.run<List<Group>>(() => buildGroups(proxiesRaw));
+    final snapshot = await Isolate.run(() {
+      final payload = json.decode(proxiesRaw) as Map<String, dynamic>;
+      return (
+        groups: buildGroups(proxiesRaw),
+        scope: payload['speedSampleScope'] as String? ?? '',
+      );
+    });
+    speedSampleScope = snapshot.scope;
+    return snapshot.groups;
   }
 
   FutureOr<String> changeProxy(ChangeProxyParams changeProxyParams) async {

@@ -12,7 +12,7 @@ class NativeSpeedTest {
     bool downloadOnly = false,
     bool probe = false,
   }) async {
-    if (task.isCancelled) return null;
+    if (task.isCancelled || !speedTestTasks.isCurrentTask(task)) return null;
     final requestId = task.nextRequest();
     Future<void> cancel() => clashCore.cancelSpeedTest(taskId: requestId);
     task.bindCancellation(cancel);

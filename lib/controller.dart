@@ -7,6 +7,9 @@ import 'dart:typed_data';
 import 'package:archive/archive_io.dart';
 import 'package:bett_box/clash/clash.dart';
 import 'package:bett_box/enum/enum.dart';
+import 'package:bett_box/customization/build_config.dart';
+import 'package:bett_box/features/node_speed_test/auto_select_sync.dart';
+import 'package:bett_box/services/speed_test_tasks.dart';
 import 'package:bett_box/helper/helper.dart';
 
 import 'package:bett_box/plugins/app.dart';
@@ -124,6 +127,86 @@ class AppController {
 
   AppController(this.context, WidgetRef ref) : _ref = ref;
 
+  Future<T> _withSpeedConfigurationChange<T>(Future<T> Function() action) async {
+    await speedTestTasks.beginConfigurationChange();
+    try {
+      return await action();
+    } finally {
+      var scope = '';
+      List<Group> groups = const [];
+      try {
+        groups = await clashCore.getProxiesGroups();
+        scope = clashCore.speedSampleScope;
+        if (groups.isNotEmpty) {
+          _ref.read(groupsProvider.notifier).value = groups;
+        }
+      } catch (error) {
+        commonPrint.warn('Refresh speed configuration failed: $error');
+      }
+      speedTestTasks.completeConfigurationChange(scope);
+      if (speedTestTasks.configurationReady && scope.isNotEmpty) {
+        await syncCustomSpeedConfiguration(groups: groups);
+      }
+    }
+  }
+
+  /// Runs outside the proxies page so saved airport restrictions also apply
+  /// after startup, network changes, and same-profile configuration reloads.
+  Future<void> syncCustomSpeedConfiguration({List<Group>? groups}) async {
+    if (!CustomBuild.nodeSpeedTestEnabled || !speedTestTasks.configurationReady) return;
+    try {
+      await configureGroupAutoSelectSync(
+        groups: groups ?? _ref.read(groupsProvider),
+        profile: _ref.read(currentProfileProvider),
+        allProfiles: _ref.read(profilesProvider),
+        providers: _ref.read(providersProvider),
+        configurationGeneration: speedTestTasks.configurationGeneration,
+        coreRunning: _ref.read(runTimeProvider) != null,
+      );
+    } catch (error) {
+      commonPrint.warn('Apply saved airport restrictions failed: $error');
+    }
+  }
+
+  Future<void> refreshCustomSpeedConfiguration() {
+    return _coreLifecycleLock.synchronized(() async {
+      final groups = await clashCore.getProxiesGroups();
+      final scope = clashCore.speedSampleScope;
+      if (scope != speedTestTasks.configurationGeneration ||
+          !speedTestTasks.configurationReady) {
+        await speedTestTasks.beginConfigurationChange();
+        speedTestTasks.completeConfigurationChange(scope);
+      }
+      if (groups.isNotEmpty) _ref.read(groupsProvider.notifier).value = groups;
+      await syncCustomSpeedConfiguration(groups: groups);
+    });
+  }
+
+  Future<void> _adoptSpeedConfigurationSnapshot(List<Group> groups) async {
+    await speedTestTasks.observeConfigurationGeneration(clashCore.speedSampleScope);
+    await syncCustomSpeedConfiguration(groups: groups);
+  }
+
+  Future<void> updateCoreState(CoreState state, {bool contextChanged = false}) {
+    return _coreLifecycleLock.synchronized(() async {
+      if (contextChanged) {
+        await _withSpeedConfigurationChange(() async {
+          await clashCore.setState(state);
+        });
+      } else {
+        await clashCore.setState(state);
+      }
+    });
+  }
+
+  Future<void> handleSpeedNetworkChange() {
+    return _coreLifecycleLock.synchronized(() async {
+      await _withSpeedConfigurationChange(() async {
+        await clashCore.resetConnections();
+      });
+    });
+  }
+
   bool get shouldCorePushForeground =>
       !globalState.backgroundMode.value ||
       (system.isDesktop && _ref.read(vpnSettingProvider).trayEnhancement);
@@ -227,6 +310,13 @@ class AppController {
   }
 
   Future<void> _restartCore({
+    bool setupConfig = true,
+    bool refreshData = true,
+  }) => _withSpeedConfigurationChange(() => _restartCoreOwned(
+    setupConfig: setupConfig, refreshData: refreshData,
+  ));
+
+  Future<void> _restartCoreOwned({
     bool setupConfig = true,
     bool refreshData = true,
   }) async {
@@ -426,7 +516,11 @@ class AppController {
         if (generation != _coreGeneration) return;
 
         if (groups.isNotEmpty) {
-          _ref.read(groupsProvider.notifier).value = groups;
+          await _coreLifecycleLock.synchronized(() async {
+            if (generation != _coreGeneration) return;
+            await _adoptSpeedConfigurationSnapshot(groups);
+            _ref.read(groupsProvider.notifier).value = groups;
+          });
         }
 
         scheduleIdleGc();
@@ -455,7 +549,12 @@ class AppController {
     return _checkIfNeedReapply();
   }
 
-  Future<bool> _setupCoreConfig({bool? enableTun}) async {
+  Future<bool> _setupCoreConfig({bool? enableTun}) {
+    _invalidateCoreReads();
+    return _withSpeedConfigurationChange(() => _setupCoreConfigOwned(enableTun: enableTun));
+  }
+
+  Future<bool> _setupCoreConfigOwned({bool? enableTun}) async {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       return false;

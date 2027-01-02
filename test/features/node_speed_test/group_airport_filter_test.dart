@@ -84,6 +84,7 @@ void main() {
         name: companionName,
         hidden: true,
         icon: kAutoSelectCompanionIcon,
+        autoSelectParent: '香港',
       );
       expect(isAutoSelectCompanionGroup(companionGroup), isTrue);
       final all = [
@@ -172,7 +173,7 @@ void main() {
       },
     );
 
-    test('profile isolation and stale/empty matches never blank out group', () {
+    test('profile isolation and explicit zero matches never widen the pool', () {
       final aId = _optionId(store, '甲机场');
       store.setSelectedAirports('香港', [aId], profileId: 'p1');
 
@@ -187,7 +188,36 @@ void main() {
 
       final changedGroup = [_p('[ C机场 ] - X1'), _p('DIRECT')];
       final fallback = store.filterProxies('香港', changedGroup, profileId: 'p1');
-      expect(identical(fallback, changedGroup), isTrue);
+      expect(fallback, isEmpty);
+    });
+
+    test('an empty selected airport keeps only UI auto entry and no test targets', () {
+      final aId = _optionId(store, '甲机场');
+      store.setSelectedAirports('香港', [aId], profileId: 'p1');
+      store.updateAutoCompanions([const Group(
+        type: GroupType.URLTest, name: '香港-自动', hidden: true,
+        autoSelectParent: '香港',
+      )]);
+      final remaining = [_p('香港-自动', type: 'URLTest'), _p('[ B机场 ] - HK-2')];
+      expect(store.filterProxies('香港', remaining, profileId: 'p1'), isEmpty);
+      expect(store.filterProxies('香港', remaining, profileId: 'p1',
+        includeAutoCompanion: true).map((p) => p.name), ['香港-自动']);
+      expect(store.hasFilter('香港', profileId: 'p1'), isTrue);
+    });
+
+    test('an icon alone cannot identify a native auto companion', () {
+      expect(isAutoSelectCompanionGroup(const Group(
+        type: GroupType.URLTest, name: 'User group', hidden: true,
+        icon: kAutoSelectCompanionIcon,
+      )), isFalse);
+    });
+
+    test('saved restrictions stay empty while the next catalog is loading', () {
+      final aId = _optionId(store, '甲机场');
+      store.setSelectedAirports('香港', [aId], profileId: 'p1');
+      store.source.invalidateConfiguration();
+      expect(store.hasFilter('香港', profileId: 'p1'), isTrue);
+      expect(store.filterProxies('香港', groups[0].all, profileId: 'p1'), isEmpty);
     });
   });
 
